@@ -217,7 +217,8 @@ test('about ignores script text even when the closing tag has trailing space', a
       <h1>Docker</h1>
       <h2>About</h2>
       <p>Docker runs containers on the host.</p>
-      <script>page-secret</script >
+      <script>page-secret</script\t
+ bar>
       <dt>Category</dt><dd>Containers</dd>
     </body></html>
   `;
