@@ -146,6 +146,14 @@ See [PRIVACY.md](PRIVACY.md), [PRIVACY_DE.md](PRIVACY_DE.md), and [SECURITY.md](
   - `store/firefox_screenshot_04_onboarding_1280x800.png`
   - `store/firefox_screenshot_05_floating_window_1280x800.png`
 
+## What's New in v1.4.0
+
+- **Firefox Desktop**: The same product runs in Firefox Desktop from 140.0. The toolbar opens the Firefox-Sidebar. Chrome keeps the Side Panel and the Floating Window.
+- **Script Store**: Open one script. The detail stage shows the matching page, screenshots, and start credentials. Credentials stay hidden until Reveal.
+- **Assisted Install**: Copies the command, opens the node shell, and pastes without Enter. The script is not executed by the extension.
+- **Daily surfaces**: Guest rows stay dense. Settings, Onboarding, SSH export, and Settings-Backup use one shared surface. Existing clusters and tokens keep working.
+- **Settings transfer**: Chrome and Firefox do not share storage. A password-protected Settings-Backup carries the setup between them.
+
 ## What's New in v1.3.1
 
 - **Safer Cluster Tabs**: Cluster names render as text, so a crafted name cannot inject HTML into the popup.
