@@ -84,7 +84,8 @@ test.describe('PROXMUX Popup (Mock Environment)', () => {
     expect(popupSource).not.toContain('Input.dispatchKeyEvent');
     expect(popupSource).not.toContain('Input.insertText');
     expect(popupSource).toContain('activePasteFlows');
-    expect(popupSource).toContain('AUTO_PASTE_TIMEOUT_MS = 1500');
+    expect(popupSource).toContain('const AUTO_PASTE_TIMEOUT_MS = isFirefoxRuntime() ? 6000 : 1500');
+    expect(popupSource).toContain('const NEW_TAB_READY_TIMEOUT_MS = isFirefoxRuntime() ? 4000 : 650');
     expect(popupSource).toContain('NEW_TAB_SETTLE_DELAY_MS = 250');
     expect(popupSource).toContain('timeout_or_no_effect');
     expect(popupSource).toContain('performBestEffortPaste');
@@ -144,7 +145,7 @@ test.describe('PROXMUX Popup (Mock Environment)', () => {
     expect(optionsSource).toContain('https://proxmox.example.com or https://proxmox.example.com:8006');
   });
 
-  test('should hide cluster tabs when settings opens and show again on close', async ({ page }) => {
+  test('hides cluster tabs while settings are open and keeps save, test and reset on every tab', async ({ page }) => {
     await page.addInitScript(() => {
       const storage = {
         theme: 'dark',
@@ -265,13 +266,19 @@ test.describe('PROXMUX Popup (Mock Environment)', () => {
     await expect(page.locator('.inline-settings-actions')).toBeVisible();
 
     await page.click('[data-inline-settings-subtab="backup"]');
-    await expect(page.locator('.inline-settings-actions')).toBeHidden();
+    await expect(page.locator('.inline-settings-actions')).toBeVisible();
+    await expect(page.locator('#inline-save-settings-btn')).toBeVisible();
+    await expect(page.locator('#inline-test-connection-btn')).toBeVisible();
+    await expect(page.locator('#inline-reset-settings-btn')).toBeVisible();
+
+    await page.click('[data-inline-settings-subtab="extras"]');
+    await expect(page.locator('.inline-settings-actions')).toBeVisible();
 
     await page.click('[data-inline-settings-subtab="help"]');
-    await expect(page.locator('.inline-settings-actions')).toBeHidden();
+    await expect(page.locator('.inline-settings-actions')).toBeVisible();
 
     await page.click('[data-inline-settings-subtab="about"]');
-    await expect(page.locator('.inline-settings-actions')).toBeHidden();
+    await expect(page.locator('.inline-settings-actions')).toBeVisible();
     await expect(page.locator('#inline-about-legacy-wrap')).toBeVisible();
 
     await page.click('[data-inline-settings-subtab="cluster"]');
@@ -507,13 +514,13 @@ test.describe('PROXMUX Popup (Mock Environment)', () => {
   test('should show script type badges and filter by type', async ({ page }) => {
     const badges = page.locator('#scripts-list .script-type-badge');
     const alpineFilter = page.locator('.scripts-type-pill[data-script-type="alpine"]');
-    await expect(badges).toHaveCount(3);
+    await expect(badges).toHaveCount(6);
     await expect(badges.nth(0)).toHaveText('CT');
     await expect(badges.nth(1)).toHaveText('VM');
-    await expect(badges.nth(2)).toHaveText('CT');
+    await expect(badges.nth(2)).toHaveText('ALPINE');
 
     await expect(page.locator('.scripts-type-pill[data-script-type="other"]')).toHaveCount(0);
-    await expect(page.locator('.scripts-type-pill[data-script-type="tools"]')).toHaveCount(0);
+    await expect(page.locator('.scripts-type-pill[data-script-type="tools"]')).toHaveCount(1);
     await expect(alpineFilter).toHaveCount(1);
 
     const vmFilter = page.locator('.scripts-type-pill[data-script-type="vm"]');
@@ -536,52 +543,48 @@ test.describe('PROXMUX Popup (Mock Environment)', () => {
     await expect(rows.nth(5)).toHaveClass(/hidden/);
   });
 
-  test('should show Alpine-LXC and only whitelisted tools groups', async ({ page }) => {
-    const headers = page.locator('#scripts-list .scripts-group-header');
-    await expect(headers).toHaveCount(4);
-    await expect(headers.nth(0)).toHaveText('Alpine-LXC');
-    await expect(headers.nth(1)).toHaveText('TOOLS / ADDON');
-    await expect(headers.nth(2)).toHaveText('TOOLS / PVE');
-    await expect(headers.nth(3)).toHaveText('TOOLS / COPY-DATA');
-    await expect(page.locator('#scripts-list .scripts-group-header', { hasText: 'TOOLS / MEDIA' })).toHaveCount(0);
+  test('should keep the rail to filename and type', async ({ page }) => {
+    await expect(page.locator('#scripts-list .scripts-group-header')).toHaveCount(0);
+    await expect(page.locator('#scripts-list input[type="checkbox"]')).toHaveCount(0);
+    await expect(page.locator('.script-guide-btn')).toHaveCount(0);
+    await expect(page.locator('#script-docker')).toContainText('docker.sh');
+    await expect(page.locator('#script-docker')).toContainText('CT');
+    await expect(page.locator('#script-usb-mount-helper')).toContainText('TOOLS');
   });
 
-  test('should render script rows with title only', async ({ page }) => {
-    const metaRows = page.locator('#scripts-list .script-meta');
-    await expect(metaRows).toHaveCount(0);
-  });
+  test('should open the detail stage and hide start credentials until revealed', async ({ page }) => {
+    const stage = page.locator('#scripts-stage');
+    await expect(stage).toContainText('No script selected');
+    await expect(page.locator('#scripts-install-btn')).toBeDisabled();
 
-  test('should open script guide modal from list row', async ({ page }) => {
-    const guideButton = page.locator('.script-guide-btn').first();
-    const guideModal = page.locator('#scripts-guide-modal');
-    const guideBody = page.locator('#scripts-guide-body');
+    await page.click('#script-docker');
+    await expect(stage).toContainText('Docker');
+    await expect(stage).toContainText('docker.sh');
+    await expect(stage).not.toContainText('mock-secret');
+    await page.click('#scripts-credentials-reveal');
+    await expect(stage).toContainText('mock-secret');
 
-    await guideButton.click();
-    await expect(guideModal).not.toHaveClass(/hidden/);
-    await expect(guideBody).toContainText('About');
-    await expect(guideBody).toContainText('Install');
-    await expect(guideBody).toContainText('Details');
-    await expect(guideBody).toContainText('Install Methods');
-    await expect(guideBody).toContainText('Version');
-    await expect(guideBody).toContainText('default');
-
-    await page.locator('#scripts-guide-close').click();
-    await expect(guideModal).toHaveClass(/hidden/);
+    await page.click('#script-ubuntu-vm');
+    await expect(stage).toContainText('ubuntu-vm.sh');
+    await expect(stage).not.toContainText('docker.sh');
+    await page.click('#scripts-stage-close');
+    await expect(stage).toContainText('No script selected');
+    await expect(page.locator('#scripts-install-btn')).toBeDisabled();
   });
 
   test('should keep selection feedback hidden and show install feedback', async ({ page }) => {
-    const firstCheckbox = page.locator('.mock-script-checkbox').first();
-    const secondCheckbox = page.locator('.mock-script-checkbox').nth(1);
+    const firstRow = page.locator('#script-docker');
+    const secondRow = page.locator('#script-ubuntu-vm');
     const feedback = page.locator('#scripts-feedback');
     const installBtn = page.locator('#scripts-install-btn');
 
-    await firstCheckbox.check();
+    await firstRow.click();
     await expect(feedback).toHaveText('');
-    await expect(firstCheckbox).toBeChecked();
+    await expect(firstRow).toHaveAttribute('aria-current', 'true');
 
-    await secondCheckbox.check();
-    await expect(firstCheckbox).not.toBeChecked();
-    await expect(secondCheckbox).toBeChecked();
+    await secondRow.click();
+    await expect(firstRow).toHaveAttribute('aria-current', 'false');
+    await expect(secondRow).toHaveAttribute('aria-current', 'true');
     await expect(feedback).toHaveText('');
 
     await installBtn.click();
@@ -1318,5 +1321,131 @@ test.describe('PROXMUX Popup (Mock Environment)', () => {
     expect(localesDe).toContain('"sessionBannerTitle"');
     expect(localesDe).toContain('"sessionBannerLogin"');
     expect(localesDe).toContain('"emptyListClusterEmptyTitle"');
+  });
+
+  test('should render dashboard, tasks, session banner and snapshot controls', async ({ page }) => {
+    await page.addInitScript(() => {
+      const storage = {
+        theme: 'dark',
+        displaySettings: { uptime: true, ip: true, os: true, vmid: true, tags: true },
+        scriptsPanelCollapsed: true,
+        showClusterDashboard: true,
+        skipPowerConfirmations: false,
+        activeClusterTabId: 'production',
+        activeClusterId: 'production',
+        clusters: {
+          production: {
+            id: 'production',
+            name: 'Production',
+            proxmoxUrl: 'https://pve-prod-01.lan:8006',
+            apiUser: 'api-admin@pve',
+            apiTokenId: 'full-access',
+            apiSecret: 'prod-secret',
+            apiToken: 'api-admin@pve!full-access=prod-secret',
+            failoverUrls: [],
+            isEnabled: true
+          }
+        }
+      };
+
+      const resolveGet = (keys) => {
+        if (!keys) return { ...storage };
+        if (Array.isArray(keys)) return keys.reduce((acc, key) => ({ ...acc, [key]: storage[key] }), {});
+        if (typeof keys === 'string') return { [keys]: storage[keys] };
+        return Object.keys(keys).reduce((acc, key) => ({ ...acc, [key]: storage[key] ?? keys[key] }), {});
+      };
+
+      const chromeMock = {
+        runtime: { lastError: null, getURL: (relative = '') => `${window.location.origin}/${relative.replace(/^\/+/, '')}` },
+        i18n: { getMessage: () => '' },
+        storage: {
+          local: {
+            get: async (keys) => resolveGet(keys),
+            set: async (values) => Object.assign(storage, values || {}),
+            remove: async (keys) => {
+              const list = Array.isArray(keys) ? keys : [keys];
+              list.forEach((key) => delete storage[key]);
+            }
+          }
+        },
+        permissions: {
+          contains: (_permissions, cb) => cb(true),
+          request: (_permissions, cb) => cb(true)
+        },
+        windows: {
+          getCurrent: async () => ({ id: 1, type: 'normal' }),
+          get: async (id) => ({ id, type: 'normal', tabs: [] }),
+          update: async (id, info) => ({ id, ...info }),
+          create: async () => ({ id: 2, type: 'popup' })
+        },
+        sidePanel: { open: async () => {} },
+        tabs: {
+          create: async () => ({ id: 10 }),
+          update: async () => ({ id: 10 }),
+          query: async () => [],
+          get: async () => ({ id: 10, status: 'complete' }),
+          onUpdated: { addListener: () => {}, removeListener: () => {} }
+        },
+        scripting: { executeScript: async () => [{ result: true }] },
+        downloads: {
+          download: (_options, cb) => cb?.(1),
+          open: async () => {},
+          onChanged: { addListener: () => {}, removeListener: () => {} }
+        },
+        cookies: { get: async () => null }
+      };
+
+      const realFetch = window.fetch.bind(window);
+      window.fetch = async (input, init = {}) => {
+        const requestUrl = typeof input === 'string' ? input : input?.url;
+        if (!requestUrl) return realFetch(input, init);
+        if (requestUrl.includes('/api2/json/cluster/resources')) {
+          return new Response(JSON.stringify({
+            data: [
+              { type: 'node', node: 'pve-prod-01', status: 'online', cpu: 0.12, mem: 1, maxmem: 2, disk: 1, maxdisk: 2 },
+              { type: 'qemu', vmid: 201, name: 'prod-web-01', node: 'pve-prod-01', status: 'running', cpu: 0.2, mem: 1, maxmem: 2, disk: 1, maxdisk: 2 }
+            ]
+          }), { status: 200, headers: { 'content-type': 'application/json' } });
+        }
+        if (requestUrl.includes('/api2/json/cluster/tasks')) {
+          return new Response(JSON.stringify({
+            data: [
+              { upid: 'UPID:pve-prod-01:0001', type: 'qmstart', status: 'OK', node: 'pve-prod-01', user: 'root@pam' }
+            ]
+          }), { status: 200, headers: { 'content-type': 'application/json' } });
+        }
+        if (requestUrl.includes('/snapshot')) {
+          return new Response(JSON.stringify({
+            data: [{ name: 'current' }, { name: 'pre-upgrade', description: 'before kernel' }]
+          }), { status: 200, headers: { 'content-type': 'application/json' } });
+        }
+        if (requestUrl.includes('/api2/json/')) {
+          return new Response(JSON.stringify({ data: {} }), { status: 200, headers: { 'content-type': 'application/json' } });
+        }
+        if (requestUrl.includes('api.github.com/repos/community-scripts/ProxmoxVE/git/trees/main')) {
+          return new Response(JSON.stringify({ tree: [] }), { status: 200, headers: { 'content-type': 'application/json' } });
+        }
+        return realFetch(input, init);
+      };
+
+      window.chrome = chromeMock;
+      globalThis.chrome = chromeMock;
+    });
+
+    await page.goto(`${staticBaseUrl}/popup/popup.html`);
+    await expect(page.locator('#cluster-dashboard')).not.toHaveClass(/hidden/);
+    await expect(page.locator('#cluster-tasks-panel')).not.toHaveClass(/hidden/);
+    await expect(page.locator('#session-banner')).not.toHaveClass(/hidden/);
+
+    const targetItem = page.locator('[data-id="vm-production-201"]');
+    await targetItem.locator('.item-main').click();
+    await expect(targetItem).toHaveClass(/expanded/);
+    await expect(targetItem.locator('.snapshots-section')).not.toHaveClass(/hidden/);
+    await expect(targetItem.locator('.snapshots-create-btn')).toBeVisible();
+
+    const stopBtn = targetItem.locator('.b-stop');
+    await expect(stopBtn).toBeVisible();
+    await stopBtn.click();
+    await expect(stopBtn).toHaveClass(/confirm-pending/);
   });
 });

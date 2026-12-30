@@ -9,9 +9,10 @@ on:
 jobs:
   test:
     timeout-minutes: 15
-    runs-on: ubuntu-latest
+    # Playwright 1.60 trägt ubuntu-24.04. ubuntu-latest ist inzwischen 26.04 und bricht install --with-deps.
+    runs-on: ubuntu-24.04
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - uses: actions/setup-node@v7
       with:
         node-version: lts/*
@@ -22,6 +23,9 @@ jobs:
 
     - name: Install Playwright Browsers
       run: npx playwright install --with-deps chromium
+
+    - name: Check version and locale parity
+      run: npm run check:release
 
     - name: Run Playwright tests
       run: npm test

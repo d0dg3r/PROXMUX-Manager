@@ -3,7 +3,7 @@
         "message": "PROXMUX Manager"
     },
     "extDescription": {
-        "message": "Manage your Proxmox VE cluster. Monitor resources, access consoles (noVNC, SPICE), and manage nodes with failover support."
+        "message": "Proxmox VE clusters in the browser: Side Panel, Floating Window, and Script Store."
     },
     "manager": {
         "message": "Manager"
@@ -219,10 +219,10 @@
         "message": "Finalizing..."
     },
     "communityScriptsTitle": {
-        "message": "Proxmox VE Scripts"
+        "message": "Script Store"
     },
     "scriptsHint": {
-        "message": "Select one script, then copy commands, open the node shell, and auto-paste."
+        "message": "Open one script. The detail stage shows the page. Assisted Install stays locked until then."
     },
     "scriptsSearchPlaceholder": {
         "message": "Search scripts..."
@@ -237,7 +237,7 @@
         "message": "Show"
     },
     "scriptsInstallAction": {
-        "message": "Copy + auto-paste + open shell"
+        "message": "Assisted Install"
     },
     "scriptsLoading": {
         "message": "Loading script catalog..."
@@ -308,6 +308,9 @@
     "scriptsTypeTurnkey": {
         "message": "TURNKEY"
     },
+    "scriptsTypeTools": {
+        "message": "TOOLS"
+    },
     "scriptsGuideOpen": {
         "message": "Guide"
     },
@@ -348,7 +351,13 @@
         "message": "Default shell node (optional)"
     },
     "scriptsSettingsHelp": {
-        "message": "GitHub catalog is preferred. Cached scripts are used automatically when GitHub is unavailable."
+        "message": "The GitHub tree supplies the list and the install command. The community-scripts.org page only fills the opened detail."
+    },
+    "helpScriptStoreTitle": {
+        "message": "Script Store"
+    },
+    "helpScriptStoreText": {
+        "message": "The GitHub tree supplies the list and the install command. The community-scripts.org page only fills the opened detail."
     },
     "tabManagement": {
         "message": "Tab Management"
@@ -380,11 +389,26 @@
     "clickModeSidepanel": {
         "message": "Open side panel"
     },
+    "clickModeFirefoxSidebar": {
+        "message": "Open Firefox-Sidebar"
+    },
+    "openFirefoxSidebar": {
+        "message": "Open Firefox-Sidebar"
+    },
+    "spiceOpenBtn": {
+        "message": "Open"
+    },
+    "spiceOpenFailed": {
+        "message": "Open the saved SPICE file yourself."
+    },
     "clickModeFloating": {
         "message": "Open floating window"
     },
     "defaultActionClickModeHelp": {
         "message": "Choose whether clicking the extension icon opens side panel or floating window."
+    },
+    "defaultActionClickModeHelpFirefox": {
+        "message": "Choose whether clicking the extension icon opens Firefox-Sidebar or floating window."
     },
     "openFloatingWindowNow": {
         "message": "Open Floating Window now"
@@ -758,6 +782,12 @@
     "connectionFailedKindNetwork": {
         "message": "Network or certificate problem."
     },
+    "connectionFailedKindSelfSigned": {
+        "message": "The TLS certificate is not trusted (often self-signed)."
+    },
+    "connectionFailedKindTls": {
+        "message": "TLS handshake failed while contacting the Proxmox host."
+    },
     "connectionFailedKindAuth": {
         "message": "Authentication failed: check user/realm, token ID and secret."
     },
@@ -766,5 +796,89 @@
     },
     "connectionFailedKindHttpsOnly": {
         "message": "Proxmox URL must be HTTPS."
+    },
+    "backupJobsTitle": {
+        "message": "Backup jobs"
+    },
+    "backupJobsEmpty": {
+        "message": "No backup jobs."
+    },
+    "backupJobsLoadFailed": {
+        "message": "Could not load backup jobs."
+    },
+    "backupJobEnabled": {
+        "message": "enabled"
+    },
+    "backupJobDisabled": {
+        "message": "disabled"
+    },
+    "backupGuestBtn": {
+        "message": "Backup guest"
+    },
+    "backupConfirmText": {
+        "message": "Start a backup of $GUEST$?"
+    },
+    "backupConfirmJobLabel": {
+        "message": "Backup job"
+    },
+    "backupConfirmStorageLabel": {
+        "message": "Backup storage"
+    },
+    "backupConfirmCancel": {
+        "message": "Cancel"
+    },
+    "backupConfirmStart": {
+        "message": "Start backup"
+    },
+    "backupConfirmNoStorage": {
+        "message": "Choose a backup storage before starting."
+    },
+    "backupStarted": {
+        "message": "Backup started."
+    },
+    "backupStartFailed": {
+        "message": "Backup failed:"
+    },
+    "scriptsStageEmpty": {
+        "message": "No script selected. Assisted Install stays locked."
+    },
+    "scriptsStageClose": {
+        "message": "Close"
+    },
+    "scriptsStageLoading": {
+        "message": "Loading page..."
+    },
+    "scriptsStageMissing": {
+        "message": "Details are missing. The tree entry stays, and the command comes from the tree."
+    },
+    "scriptsStageCredentials": {
+        "message": "Start credentials"
+    },
+    "scriptsStageReveal": {
+        "message": "Reveal"
+    },
+    "scriptsStageHide": {
+        "message": "Hide"
+    },
+    "scriptsStageOs": {
+        "message": "OS"
+    },
+    "scriptsStageArch": {
+        "message": "Architecture"
+    },
+    "scriptsStageCpu": {
+        "message": "CPU"
+    },
+    "scriptsStageRam": {
+        "message": "RAM"
+    },
+    "scriptsStageDisk": {
+        "message": "Disk"
+    },
+    "scriptsStageWebsite": {
+        "message": "Website"
+    },
+    "scriptsStageNoCredentials": {
+        "message": "No start credentials on the page."
     }
 }

@@ -1,4 +1,10 @@
-import { openOrFocusFloatingWindow } from './lib/window-launcher.js';
+import {
+    attachFloatingWindowLifecycle,
+    openClassicPopupPageAsTab,
+    openOrFocusFloatingWindow,
+    resolveToolbarClickAction,
+    startFloatingWindowGeometryWatch
+} from './lib/window-launcher.js';
 
 const DEFAULT_CLICK_MODE_KEY = 'defaultActionClickMode';
 const DEFAULT_CLICK_MODE = 'sidepanel';
@@ -14,11 +20,39 @@ async function getDefaultClickMode() {
 }
 
 async function refreshCachedClickMode() {
-    const mode = await getDefaultClickMode();
-    cachedClickMode = mode;
+    cachedClickMode = await getDefaultClickMode();
+}
+
+async function openManagerFallback(windowId = null) {
+    try {
+        await openOrFocusFloatingWindow();
+    } catch (_error) {
+        await openClassicPopupPageAsTab(windowId);
+    }
+}
+
+async function handleToolbarClick(tab) {
+    const action = resolveToolbarClickAction({
+        clickMode: cachedClickMode,
+        canOpenSidePanel: Boolean(chrome.sidePanel?.open),
+        windowId: tab?.windowId
+    });
+
+    if (action.kind === 'sidepanel') {
+        try {
+            await chrome.sidePanel.open({ windowId: action.windowId });
+            return;
+        } catch (_error) {
+            await openManagerFallback(action.windowId);
+            return;
+        }
+    }
+
+    await openManagerFallback(Number.isInteger(tab?.windowId) ? tab.windowId : null);
 }
 
 refreshCachedClickMode().catch(() => {});
+attachFloatingWindowLifecycle();
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== 'local' || !changes[DEFAULT_CLICK_MODE_KEY]) return;
@@ -26,17 +60,19 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     cachedClickMode = nextValue === 'floating' ? 'floating' : DEFAULT_CLICK_MODE;
 });
 
-chrome.action.onClicked.addListener((tab) => {
-    const clickMode = cachedClickMode;
+startFloatingWindowGeometryWatch();
 
-    if (clickMode === 'floating') {
+chrome.action.onClicked.addListener((tab) => {
+    if (cachedClickMode === 'floating') {
         openOrFocusFloatingWindow().catch(() => {});
         return;
     }
 
-    if (chrome.sidePanel?.open && Number.isInteger(tab?.windowId)) {
-        chrome.sidePanel.open({ windowId: tab.windowId })
-            .catch(() => {});
+    // Firefox-Sidebar öffnet nur aus der Nutzeraktion und ohne Fenster-Id.
+    if (chrome.sidebarAction?.open) {
+        chrome.sidebarAction.open().catch(() => {});
         return;
     }
+
+    handleToolbarClick(tab).catch(() => {});
 });

@@ -5,6 +5,52 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.1] - 2026-12-30
+
+### Changed
+- An opened Script Store fills the surface. The detail stage uses the remaining height instead of a short panel above the resource list.
+- Settings on the side surface, the Floating Window, and the options page use the same compact labeled fields as the Zeilenkonsole.
+- Onboarding fills the surface until a cluster with URL and token is stored.
+
+## [1.4.0] - 2026-12-30
+
+### Added
+- Firefox Desktop from 140.0 runs the same product, with the Firefox-Sidebar as the default surface and its own install package.
+- The Script Store is a detail stage: a narrow rail of filename and type, and an opened script shows the matching page, screenshots, and start credentials that stay hidden until Reveal.
+- Assisted Install copies the install command, opens the node shell, and pastes without Enter. The extension does not execute the script.
+- Settings, Onboarding, SSH export, and Settings-Backup share one surface on the side panel or Firefox-Sidebar, the Floating Window, and the options page.
+- Existing clusters, tokens, and settings migrate forward. Chrome and Firefox do not share storage; Settings-Backup carries a setup between them.
+
+### Changed
+- Guest rows show name, type, CPU, RAM, and disk. The Floating Window also shows ID, node, and IP.
+- The catalog list and the install command come from the GitHub tree of community-scripts/ProxmoxVE. The community-scripts.org page fills the stage only when it matches that tree file.
+- Store screenshots show the detail stage for Chrome and for the real Firefox UI.
+
+### Fixed
+- About text on an opened script page stops before category, badges, and visible start credentials, even when no later heading follows.
+- A page that names a different tree file with the same filename does not fill the stage.
+
+## [1.3.1] - 2026-09-18
+
+### Fixed
+- Cluster tab names are rendered as text nodes, so a crafted cluster name cannot inject HTML into the popup.
+- Expanded resource details now replay cached OS/IP/disk data after filter/search re-renders, and a failed detail fetch can retry.
+- Console URLs and session checks follow the live failover host instead of always using the configured primary URL.
+- Self-signed and TLS errors are classified separately from generic network failures.
+- Toolbar clicks fall back to a floating window when Side Panel is unavailable or fails to open.
+- Floating window IDs are cleared when the window is closed.
+- Two-step reset/remove confirmations expire after a few seconds.
+- Auto-discovered failover hosts are stored only when the node name is an IP/FQDN or a sibling of the primary hostname.
+- Cluster dashboard/tasks no longer throw when the resource list renders before the tasks-loading flag is initialized.
+
+### Changed
+- Verbose session-check console logging is no longer emitted in production.
+- Release CI now runs tests and version/locale gates, and the release ZIP excludes test and mock assets.
+
+### Tests
+- Added unit coverage for encrypted backups, cluster-store helpers, install-command validation, toolbar routing, failover, and session checks.
+- Added a Playwright interaction test for dashboard, tasks, session banner, snapshots, and power confirmation.
+
 ## [1.3.0] - 2026-05-30
 
 ### Added

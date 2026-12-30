@@ -1,3 +1,7 @@
+.hidden {
+    display: none !important;
+}
+
 :root {
     --ui-scale: 1;
     /* Brand Colors */
@@ -80,20 +84,20 @@ body {
 }
 
 .container {
-    max-width: 700px;
+    max-width: 760px;
     margin: 0 auto;
-    padding: 40px 20px;
+    padding: 16px;
 }
 
 header {
-    margin-bottom: 32px;
+    margin-bottom: 12px;
 }
 
 .header-main {
     display: flex;
     align-items: center;
-    gap: 16px;
-    margin-bottom: 32px;
+    gap: 10px;
+    margin-bottom: 12px;
 }
 
 
@@ -129,15 +133,14 @@ h1.branded-title .title-suffix {
 
 .card {
     background-color: var(--card-bg);
-    backdrop-filter: blur(10px);
     border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 24px;
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
+    border-radius: 6px;
+    padding: 12px;
+    box-shadow: none;
 }
 
 .form-group {
-    margin-bottom: 24px;
+    margin-bottom: 10px;
 }
 
 .form-group.separator {
@@ -154,9 +157,9 @@ h1.branded-title .title-suffix {
 
 .form-group label {
     display: block;
-    font-size: 0.95rem;
+    font-size: 0.76rem;
     color: var(--text-secondary);
-    margin-bottom: 10px;
+    margin-bottom: 4px;
     font-weight: 600;
 }
 
@@ -213,7 +216,67 @@ h1.branded-title .title-suffix {
 .form-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 24px;
+    gap: 10px;
+}
+
+#no-auth.onboarding-surface {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 280px;
+    margin: 0;
+    padding: 16px 4px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+body.options-onboarding .container {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+body.options-onboarding #no-auth.onboarding-surface:not(.hidden) {
+    flex: 1;
+}
+
+#no-auth.onboarding-surface h3 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+#no-auth.onboarding-surface p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.86rem;
+}
+
+#no-auth .onboarding-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+#no-auth .onboarding-actions button {
+    min-height: 32px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+#no-auth .onboarding-actions #open-settings-overlay {
+    background: var(--brand-mux);
+    border-color: var(--brand-mux);
+    color: #fff;
+}
+
+body.options-onboarding .tabs,
+body.options-onboarding .tab-content,
+body.options-onboarding .button-group {
+    display: none;
 }
 
 .settings-subtabs {

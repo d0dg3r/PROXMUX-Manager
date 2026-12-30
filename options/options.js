@@ -15,6 +15,8 @@ import {
     saveClustersState
 } from '../lib/cluster-store.js';
 import { resetToFactoryDefaults } from '../lib/settings-reset.js';
+import { migrateSettingsForward } from '../lib/settings-migration.js';
+import { hostPermissionPattern, isFirefoxRuntime } from '../lib/browser-runtime.js';
 import {
     buildMergedSshKeyCatalog,
     buildSshExportFilename,
@@ -87,6 +89,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     let activeClusterId = null;
     let pendingOptionsClusterRemovalId = null;
     let pendingOptionsResetConfirmation = false;
+    let pendingOptionsRemoveConfirmTimer = null;
+    let pendingOptionsResetConfirmTimer = null;
+    const DESTRUCTIVE_CONFIRM_TIMEOUT_MS = 4000;
     let isImportingSettings = false;
     let sshAliasOptions = [];
     let mergedSshKeyCatalog = [];
@@ -385,6 +390,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     initI18n();
+    if (isFirefoxRuntime()) {
+        const option = defaultActionClickModeSelect?.querySelector('option[value="sidepanel"]');
+        if (option) {
+            option.textContent = chrome.i18n.getMessage('clickModeFirefoxSidebar') || 'Open Firefox-Sidebar';
+        }
+        const help = document.querySelector('[data-i18n="defaultActionClickModeHelp"]');
+        if (help) {
+            help.textContent = chrome.i18n.getMessage('defaultActionClickModeHelpFirefox')
+                || 'Choose whether clicking the extension icon opens Firefox-Sidebar or floating window.';
+        }
+    }
 
     function attachClearButtonsToInputs(inputIds) {
         const updateCallbacks = [];
@@ -471,6 +487,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             sshUserOverrides,
             sshHostDefaults
         } = getSshSettingsFromInputs();
+        const sshExportFormat = normalizeSshExportFormat(sshExportFormatSelect?.value || 'openssh');
         await chrome.storage.local.set({
             sshDefaultUser,
             sshDefaultKeyPath,
@@ -478,7 +495,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             sshKeyCatalog,
             sshHostOverrides,
             sshUserOverrides,
-            sshHostDefaults
+            sshHostDefaults,
+            sshExportFormat
         });
         return {
             sshDefaultUser,
@@ -577,7 +595,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             return { ok: false, error: 'Please use an HTTPS URL (Proxmox default).' };
         }
 
-        return { ok: true, url: parsed.href.replace(/\/$/, ''), originPattern: `${parsed.origin}/*` };
+        return { ok: true, url: parsed.href.replace(/\/$/, ''), originPattern: hostPermissionPattern(parsed.href) };
     }
 
     function containsPermission(permissions) {
@@ -736,6 +754,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function resetOptionsRemoveClusterConfirmation() {
         pendingOptionsClusterRemovalId = null;
+        if (pendingOptionsRemoveConfirmTimer) {
+            clearTimeout(pendingOptionsRemoveConfirmTimer);
+            pendingOptionsRemoveConfirmTimer = null;
+        }
         if (removeClusterBtn) {
             removeClusterBtn.textContent = 'Remove Cluster';
         }
@@ -743,6 +765,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function resetOptionsResetConfirmation() {
         pendingOptionsResetConfirmation = false;
+        if (pendingOptionsResetConfirmTimer) {
+            clearTimeout(pendingOptionsResetConfirmTimer);
+            pendingOptionsResetConfirmTimer = null;
+        }
         if (resetBtn) {
             resetBtn.textContent = chrome.i18n.getMessage('resetSettings') || 'Reset Settings';
         }
@@ -792,6 +818,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             'sshHostOverrides',
             'sshUserOverrides',
             'sshHostDefaults',
+            'sshExportFormat',
             'defaultActionClickMode',
             'expandDetailsByDefault'
         ]);
@@ -818,6 +845,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderDefaultSshKeySelect(selectedDefaultKeyId);
         renderSshHostOverrides(mergedOverrides);
         sshHostDefaultsInput.value = stringifySshHostDefaults(items.sshHostDefaults || DEFAULT_SETTINGS.sshHostDefaults);
+        if (sshExportFormatSelect) {
+            sshExportFormatSelect.value = normalizeSshExportFormat(items.sshExportFormat || 'openssh');
+        }
         defaultActionClickModeSelect.value = ['sidepanel', 'floating'].includes(items.defaultActionClickMode)
             ? items.defaultActionClickMode
             : 'sidepanel';
@@ -841,8 +871,35 @@ document.addEventListener('DOMContentLoaded', async () => {
         await refreshSshAliasOptions();
     }
 
+    const migration = await migrateSettingsForward();
+    if (!migration.ok) {
+        status.textContent = migration.error || 'Migration failed.';
+        status.style.color = 'var(--error)';
+    }
     await reloadSettingsFromStorage();
     setActiveSettingsSubtab('cluster');
+    const optionsOnboarding = document.getElementById('no-auth');
+    const configuredCluster = getClusterList(clusters).some((cluster) => Boolean(cluster.proxmoxUrl && cluster.apiToken));
+    const revealOptionsSettings = () => {
+        optionsOnboarding?.classList.add('hidden');
+        document.body.classList.remove('options-onboarding');
+    };
+    if (optionsOnboarding) {
+        optionsOnboarding.classList.toggle('hidden', configuredCluster);
+        document.body.classList.toggle('options-onboarding', !configuredCluster);
+    }
+    document.getElementById('open-settings-overlay')?.addEventListener('click', () => {
+        revealOptionsSettings();
+        proxmoxUrlInput?.focus();
+    });
+    document.getElementById('open-token-help-overlay')?.addEventListener('click', () => {
+        revealOptionsSettings();
+        document.querySelector('[data-tab="help"]')?.click();
+    });
+    document.getElementById('open-import-overlay')?.addEventListener('click', () => {
+        revealOptionsSettings();
+        setActiveSettingsSubtab('backup');
+    });
     addSshHostOverrideBtn?.addEventListener('click', async () => {
         createSshHostOverrideRow({});
         refreshSshKeySelectors();
@@ -853,8 +910,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         refreshSshKeySelectors();
     });
 
-    themeSelect.addEventListener('change', () => {
+    themeSelect.addEventListener('change', async () => {
         applyTheme(themeSelect.value);
+        await chrome.storage.local.set({ theme: themeSelect.value });
     });
 
     uiScalePresetSelect?.addEventListener('change', async () => {
@@ -935,6 +993,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             status.textContent = `Click "Remove Cluster" again to delete "${cluster.name}".`;
             status.style.color = 'var(--text-secondary)';
+            if (pendingOptionsRemoveConfirmTimer) clearTimeout(pendingOptionsRemoveConfirmTimer);
+            pendingOptionsRemoveConfirmTimer = setTimeout(() => {
+                resetOptionsRemoveClusterConfirmation();
+            }, DESTRUCTIVE_CONFIRM_TIMEOUT_MS);
             return;
         }
         const removed = removeClusterAndResolve(clusters, cluster.id, activeClusterId, { ensureOneCluster: true });
@@ -1015,7 +1077,25 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const url = normalized.url;
         proxmoxUrlInput.value = url;
+        const configuringFirstCluster = !getClusterList(clusters).some((cluster) => Boolean(cluster.proxmoxUrl && cluster.apiToken));
+        if (configuringFirstCluster) {
+            try {
+                const permissionGranted = await ensureHostPermission(normalized.originPattern);
+                if (!permissionGranted) {
+                    throw new Error(`Host permission denied for ${normalized.originPattern}`);
+                }
+                const probe = new ProxmoxAPI(url, `${user}!${tokenId}=${secret}`);
+                await probe.fetch('/version');
+            } catch (error) {
+                status.textContent = `Connection failed: ${describeConnectionError(error)}`;
+                status.style.color = 'var(--error)';
+                return;
+            }
+        }
         await persistClusterFromForm();
+        if (configuringFirstCluster) {
+            optionsOnboarding?.classList.add('hidden');
+        }
         await chrome.storage.local.set({
             theme: theme,
             uiScale,
@@ -1029,6 +1109,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             sshHostOverrides,
             sshUserOverrides,
             sshHostDefaults,
+            sshExportFormat: normalizeSshExportFormat(sshExportFormatSelect?.value || 'openssh'),
             defaultActionClickMode,
             expandDetailsByDefault
         });
@@ -1074,9 +1155,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             const fullToken = `${user}!${tokenId}=${secret}`;
             const api = new ProxmoxAPI(normalized.url, fullToken);
             const version = await api.fetch('/version');
-
-            proxmoxUrlInput.value = normalized.url;
-            await persistClusterFromForm();
 
             status.textContent = `Connection successful! Proxmox Version: ${version.version}`;
             status.style.color = 'var(--success)';
@@ -1184,6 +1262,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             importPasswordInput.value = '';
             importFileInput.value = '';
             updateOptionsInputClearButtons();
+            const importedConfigured = getClusterList(clusters).some((cluster) => Boolean(cluster.proxmoxUrl && cluster.apiToken));
+            optionsOnboarding?.classList.toggle('hidden', importedConfigured);
             status.textContent = 'Encrypted settings imported successfully.';
             status.style.color = 'var(--success)';
         } catch (error) {
@@ -1212,6 +1292,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             resetBtn.textContent = chrome.i18n.getMessage('resetSettingsConfirmAgainLabel') || 'Click again to reset';
             status.textContent = chrome.i18n.getMessage('resetSettingsConfirmAgainHint') || 'Click "Reset Settings" again to reset all settings.';
             status.style.color = 'var(--text-secondary)';
+            if (pendingOptionsResetConfirmTimer) clearTimeout(pendingOptionsResetConfirmTimer);
+            pendingOptionsResetConfirmTimer = setTimeout(() => {
+                resetOptionsResetConfirmation();
+            }, DESTRUCTIVE_CONFIRM_TIMEOUT_MS);
             return;
         }
         resetOptionsResetConfirmation();
@@ -1228,7 +1312,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         closeSettingsPage();
     });
 
-    function closeSettingsPage() {
+    async function persistOptionsSshOnLeave() {
+        try {
+            await persistSshSettingsFromInputs();
+            return true;
+        } catch (error) {
+            status.textContent = error.message || 'SSH settings are invalid.';
+            status.style.color = 'var(--error)';
+            document.querySelector('[data-tab="extras"]')?.click();
+            return false;
+        }
+    }
+
+    async function closeSettingsPage() {
+        const saved = await persistOptionsSshOnLeave();
+        if (!saved) return;
         if (chrome?.tabs?.getCurrent && chrome?.tabs?.remove) {
             chrome.tabs.getCurrent((tab) => {
                 if (tab?.id) {
@@ -1243,6 +1341,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // Close settings page/tab
-    closeBtn.addEventListener('click', closeSettingsPage);
+    closeBtn.addEventListener('click', () => {
+        closeSettingsPage().catch(() => {});
+    });
+    window.addEventListener('pagehide', () => {
+        persistOptionsSshOnLeave().catch(() => {});
+    });
 });
 
