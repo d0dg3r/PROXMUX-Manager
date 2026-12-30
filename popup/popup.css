@@ -130,7 +130,7 @@ body.light-theme {
 }
 
 body {
-    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-family: "Inter", "Segoe UI", sans-serif;
     background-color: var(--bg-color);
     color: var(--text-primary);
     margin: 0;
@@ -143,11 +143,13 @@ body {
     transition: background-color 0.3s ease;
 }
 
-/* In Sidepanel or if resized */
+/* Seitenleiste und Floating Window füllen ihre Fläche.
+   100vw wäre im Chromium-Side-Panel die Fensterbreite, nicht die Panelbreite. */
 @media screen and (min-width: 551px), screen and (min-height: 601px) {
+    html,
     body {
-        width: 100vw;
-        height: 100vh;
+        width: 100%;
+        height: 100%;
     }
 }
 
@@ -717,7 +719,7 @@ body.light-theme .cluster-tab.active[data-cluster-color] {
 
 #search-input::placeholder {
     color: var(--text-secondary);
-    opacity: 0.5;
+    opacity: 1;
 }
 
 #search-input:focus + .search-icon {
@@ -1849,6 +1851,7 @@ body.settings-view-active #no-auth {
 }
 
 .scripts-panel {
+    border-top: 0;
     border-bottom: 1px solid var(--border);
     background-color: var(--card-bg);
     padding: 10px 16px 12px 16px;
@@ -1957,6 +1960,13 @@ body.scripts-store-open .search-container,
 body.scripts-store-open #collapsible-filters,
 body.scripts-store-open #main-view-content {
     display: none;
+}
+
+body.scripts-store-open .top-bar {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
 }
 
 body.scripts-store-open .scripts-panel {
@@ -2532,7 +2542,7 @@ body.light-theme .details-drawer {
 
 .stat-value {
     font-size: 0.75rem;
-    font-family: 'Outfit', sans-serif;
+    font-family: "Inter", ui-monospace, monospace;
     color: var(--text-primary);
     width: 100%;
     min-width: 0;
@@ -3662,12 +3672,53 @@ body.light-theme .power-btn.confirm-pending {
     display: none;
 }
 
-.cluster-tasks-head {
+.cluster-tasks-head,
+.backup-jobs-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    margin-bottom: 0;
+}
+
+.cluster-tasks-panel:not(.is-collapsed) .cluster-tasks-head,
+.backup-jobs-panel:not(.is-collapsed) .backup-jobs-head {
     margin-bottom: 8px;
+}
+
+.dock-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+    margin: 0;
+    padding: 2px 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.dock-caret {
+    width: 0;
+    height: 0;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    border-left: 5px solid var(--text-secondary);
+    flex: 0 0 auto;
+}
+
+.dock-toggle[aria-expanded="true"] .dock-caret {
+    transform: rotate(90deg);
+}
+
+.dock-count {
+    margin-left: auto;
+    font-family: "Inter", ui-monospace, monospace;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
 }
 
 .cluster-tasks-title {
@@ -3711,6 +3762,8 @@ body.light-theme .power-btn.confirm-pending {
     display: flex;
     flex-direction: column;
     gap: 4px;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .backup-job-row {
@@ -3718,6 +3771,23 @@ body.light-theme .power-btn.confirm-pending {
     border-radius: 6px;
     background: var(--tag-bg);
     font-size: 0.76rem;
+    overflow-wrap: anywhere;
+}
+
+.backup-job-title {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.backup-job-meta,
+.backup-job-guests {
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+}
+
+.backup-job-guests {
+    font-family: "Inter", ui-monospace, monospace;
+    line-height: 1.45;
 }
 
 .backup-job-row.is-disabled {
@@ -3763,6 +3833,11 @@ body.light-theme .power-btn.confirm-pending {
     gap: 4px;
     max-height: 220px;
     overflow-y: auto;
+}
+
+.cluster-tasks-list[hidden],
+.backup-jobs-list[hidden] {
+    display: none;
 }
 
 .cluster-task-row {

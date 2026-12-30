@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-30
+
+### Added
+- Tactile precision UI with stepped surfaces, 1px top highlights, segmented cluster tabs with cluster color dots, elevated KPI dashboard tiles, and tinted task status badges.
+- Three curated visual style presets (**Precision Ops**, **Warm Brass**, **Classic Proxmux**) with full Dark and Light palettes, selectable via live visual swatch cards in inline settings and the options page (included in Settings-Backup and factory reset).
+- Inline 3px CPU, RAM, and disk load bars in each resource row with automatic threshold coloring (normal, warning at 70%, critical at 85%).
+- Protocol icons on console buttons (`noVNC`, `SPICE`, `Shell`, `SSH`) with semantic hover highlighting.
+- Proxmox VE manager version (`PVE x.y.z`) displayed on online node rows before uptime.
+- Bundled local Inter typeface (`popup/fonts/`) paired with `ui-monospace` (`tabular-nums`) for technical telemetry; removes external Google Fonts requests.
+
+### Changed
+- Recent cluster tasks and backup jobs start as collapsible docks below the resource list to maximize visible guest rows.
+- Store descriptions, privacy policies, and store screenshots updated for Chrome Web Store and Firefox AMO.
+
+### Fixed
+- Restored `UI Scale` scaling (`calc(16px * var(--ui-scale))`) across the tactile surface layer.
+
 ## [1.4.1] - 2026-12-30
 
 ### Changed

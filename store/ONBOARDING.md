@@ -59,14 +59,14 @@ See also [`PRIVACY.md`](../PRIVACY.md).
 
 7. **`system.display`**: Places a remembered Floating Window on a visible screen.
 
-8. **Host Permissions (`https://*/*`)**: Reaches the configured Proxmox hosts, GitHub for the Script Store list and install command, community-scripts.org for the opened script page, and Google Fonts for the Outfit typeface.
+8. **Host Permissions (`https://*/*`)**: Reaches the configured Proxmox hosts, GitHub for the Script Store list and install command, and community-scripts.org for the opened script page. The UI font (Inter) is bundled locally.
 
 ### User Data Policy
 
 - **Data Collection**: No personal data, browsing history, or user identity is collected by the developer.
 - **Data Usage**: API tokens authenticate only with the user's Proxmox hosts.
 - **Data Storage**: Tokens and settings stay in local browser storage. A Settings-Backup file is encrypted with the password chosen at export.
-- **Third parties**: GitHub, community-scripts.org, and Google Fonts are contacted as described in the privacy policy.
+- **Third parties**: GitHub and community-scripts.org are contacted as described in the privacy policy. No external font servers are contacted.
 
 ---
 

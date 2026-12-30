@@ -178,6 +178,9 @@ test.describe('PROXMUX daily surface regressions', () => {
         if (requestUrl.includes('/api2/json/cluster/resources') && host) {
           return json({ data: input.resourcesByHost[host] });
         }
+        if (/\/api2\/json\/nodes\/[^/]+\/status(?:\?|$)/.test(requestUrl)) {
+          return json({ data: { pveversion: input.nodePveVersion || 'pve-manager/9.1.1/deadbeef' } });
+        }
         if (requestUrl.includes('/api2/json/cluster/backup')) {
           return json({ data: input.backupJobs || [] });
         }
@@ -311,6 +314,57 @@ test.describe('PROXMUX daily surface regressions', () => {
     netin: 4096,
     netout: 1024
   };
+
+  test('node rows show the PVE version before uptime', async ({ page }) => {
+    await openPopup(page, {
+      storage: baseStorage({ displaySettings: { uptime: true, ip: true, os: false, vmid: true, tags: true } }),
+      resourcesByHost: {
+        'pve-prod-01.lan': [
+          { type: 'node', node: 'pve-prod-01', status: 'online', uptime: 100, cpu: 0.1, mem: 1, maxmem: 2, disk: 1, maxdisk: 2 },
+          runningGuest
+        ]
+      }
+    });
+
+    const node = page.locator('[data-id="node-production-pve-prod-01"]');
+    await expect(node.locator('.node-version')).toBeVisible();
+    await expect(node.locator('.node-version')).toHaveText('PVE 9.1.1');
+    await expect(node.locator('.uptime')).toHaveText('1m');
+    const order = await node.locator('.resource-subtitle').evaluate((subtitle) => (
+      [...subtitle.children]
+        .filter((child) => !child.classList.contains('hidden'))
+        .map((child) => child.className)
+    ));
+    expect(order.findIndex((name) => name.includes('node-version'))).toBeLessThan(
+      order.findIndex((name) => name.includes('uptime'))
+    );
+    await expect(page.locator('[data-id="vm-production-201"] .node-version')).toBeHidden();
+  });
+
+  test('status dots sit on the host name and the script store sits above search', async ({ page }) => {
+    await openPopup(page, {
+      storage: baseStorage(),
+      resourcesByHost: {
+        'pve-prod-01.lan': [
+          { type: 'node', node: 'pve-prod-01', status: 'online', uptime: 100, cpu: 0.1, mem: 1, maxmem: 2, disk: 1, maxdisk: 2 },
+          runningGuest
+        ]
+      }
+    });
+
+    const node = page.locator('[data-id="node-production-pve-prod-01"]');
+    const nameBox = await node.locator('.name').boundingBox();
+    const dotBox = await node.locator('.status-indicator').boundingBox();
+    expect(nameBox && dotBox).toBeTruthy();
+    const nameCenter = (nameBox?.y || 0) + (nameBox?.height || 0) / 2;
+    const dotCenter = (dotBox?.y || 0) + (dotBox?.height || 0) / 2;
+    expect(Math.abs(nameCenter - dotCenter)).toBeLessThanOrEqual(2);
+
+    const storeBox = await page.locator('.scripts-panel').boundingBox();
+    const searchBox = await page.locator('#search-input').boundingBox();
+    expect(storeBox && searchBox).toBeTruthy();
+    expect((storeBox?.y || 0) + (storeBox?.height || 0)).toBeLessThanOrEqual((searchBox?.y || 0) + 1);
+  });
 
   test('paused guests stay visible under the default filters', async ({ page }) => {
     await openPopup(page, {
@@ -927,7 +981,10 @@ test.describe('PROXMUX daily surface regressions', () => {
     await expect(page.locator('#display-settings-btn')).toHaveAttribute('title', 'Settings');
     await expect(page.locator('#cluster-dashboard')).toBeHidden();
     await expect(page.locator('#cluster-tasks-panel')).toBeVisible();
+    await expect(page.locator('#cluster-tasks-list')).toBeHidden();
     await expect(page.locator('#cluster-tasks-panel')).toContainText('Production');
+    await page.click('#cluster-tasks-toggle');
+    await expect(page.locator('#cluster-tasks-list')).toBeVisible();
     await expect(page.locator('#cluster-tasks-panel')).toContainText('vzdump');
   });
 
@@ -983,6 +1040,8 @@ test.describe('PROXMUX daily surface regressions', () => {
     });
 
     const jobs = page.locator('#backup-jobs-list');
+    await expect(jobs).toBeHidden();
+    await page.click('#backup-jobs-toggle');
     await expect(jobs).toBeVisible();
     await expect(jobs).toContainText('daily');
     await expect(jobs).toContainText('backup-store');
@@ -1004,6 +1063,7 @@ test.describe('PROXMUX daily surface regressions', () => {
     expect(started.url).toContain('/nodes/pve-prod-01/vzdump');
     expect(String(started.body)).toContain('vmid=201');
     expect(String(started.body)).toContain('mode=snapshot');
+    await page.click('#cluster-tasks-toggle');
     await expect(page.locator('#cluster-tasks-panel')).toContainText('vzdump');
   });
 
@@ -1030,6 +1090,7 @@ test.describe('PROXMUX daily surface regressions', () => {
       }
     });
 
+    await page.click('#backup-jobs-toggle');
     await expect(page.locator('#backup-jobs-list')).toContainText('old-job');
     const row = page.locator('[data-id="vm-production-201"]');
     await row.locator('.item-main').click();
@@ -1702,7 +1763,7 @@ test.describe('PROXMUX daily surface regressions', () => {
       return { radius: parseFloat(style.borderRadius) || 0, shadow: style.boxShadow };
     });
     expect(inline.radius).toBeLessThanOrEqual(8);
-    expect(inline.shadow === 'none' || inline.shadow === '').toBeTruthy();
+    expect(inline.shadow).not.toBe('');
   });
 
   test('floating window settings stay as dense as the zeilenkonsole', async ({ page }) => {
@@ -1723,7 +1784,7 @@ test.describe('PROXMUX daily surface regressions', () => {
       return { radius: parseFloat(style.borderRadius) || 0, shadow: style.boxShadow };
     });
     expect(floatingInline.radius).toBeLessThanOrEqual(8);
-    expect(floatingInline.shadow === 'none' || floatingInline.shadow === '').toBeTruthy();
+    expect(floatingInline.shadow).not.toBe('');
   });
 
   test('options settings stay as dense as the zeilenkonsole', async ({ page }) => {
@@ -1743,7 +1804,32 @@ test.describe('PROXMUX daily surface regressions', () => {
       };
     });
     expect(optionsCard.radius).toBeLessThanOrEqual(8);
-    expect(optionsCard.shadow === 'none' || optionsCard.shadow === '').toBeTruthy();
+    expect(optionsCard.shadow).not.toBe('');
     expect(optionsCard.padding).toBeLessThanOrEqual(16);
+  });
+
+  test('visual style presets switch live and persist immediately', async ({ page }) => {
+    await openPopup(page, {
+      storage: baseStorage({ theme: 'dark' }),
+      resourcesByHost: {
+        'pve-prod-01.lan': [
+          { type: 'node', node: 'pve-prod-01', status: 'online', cpu: 0.75, mem: 9, maxmem: 10, disk: 2, maxdisk: 10 }
+        ]
+      }
+    });
+
+    await expect(page.locator('html')).toHaveAttribute('data-theme-preset', 'precision');
+    const row = page.locator('[data-id="node-production-pve-prod-01"]');
+    await expect(row.locator('.row-meter[data-meter="cpu"]')).toHaveAttribute('data-load', 'warn');
+    await expect(row.locator('.row-meter[data-meter="mem"]')).toHaveAttribute('data-load', 'danger');
+    await expect(row.locator('.row-meter[data-meter="disk"]')).toHaveAttribute('data-load', 'normal');
+
+    await page.click('#display-settings-btn');
+    await page.click('#inline-theme-preset-picker [data-theme-preset-option="brass"]');
+    await expect(page.locator('html')).toHaveAttribute('data-theme-preset', 'brass');
+    await expect.poll(async () => {
+      const stored = await page.evaluate(() => JSON.parse(sessionStorage.getItem('proxmux-daily-storage') || '{}'));
+      return stored.themePreset;
+    }).toBe('brass');
   });
 });

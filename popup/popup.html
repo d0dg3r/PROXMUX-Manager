@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <title>PROXMUX Manager</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="fonts.css">
     <link rel="stylesheet" href="popup.css">
+    <link rel="stylesheet" href="theme-tokens.css">
+    <link rel="stylesheet" href="premium.css">
 </head>
 <body>
     <div class="top-bar">
@@ -56,6 +56,43 @@
                 </button>
             </div>
         </div>
+    <section class="scripts-panel">
+        <div class="scripts-header">
+            <h2 data-i18n="communityScriptsTitle">Script Store</h2>
+            <div class="scripts-header-actions">
+                <button id="scripts-refresh-btn" class="scripts-btn ghost" data-i18n="scriptsRefresh">Refresh</button>
+                <button id="scripts-toggle-btn" class="scripts-btn ghost" data-i18n="scriptsToggle">Hide</button>
+            </div>
+        </div>
+        <div id="scripts-body">
+            <p class="scripts-hint" data-i18n="scriptsHint">Open one script. The detail stage shows the page. Assisted Install stays locked until then.</p>
+            <div class="scripts-controls">
+                <div class="scripts-search-wrapper">
+                    <input id="scripts-search-input" type="text" data-i18n-placeholder="scriptsSearchPlaceholder" placeholder="Search scripts...">
+                    <button id="scripts-search-clear-btn" class="search-clear-btn hidden" title="Clear scripts search" aria-label="Clear scripts search">
+                        <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M18.3,5.71L12,12L5.71,5.71L4.29,7.12L10.59,13.41L4.29,19.71L5.71,21.12L12,14.83L18.3,21.12L19.71,19.71L13.41,13.41L19.71,7.12L18.3,5.71Z"/></svg>
+                    </button>
+                </div>
+                <select id="scripts-node-select"></select>
+            </div>
+            <div id="scripts-type-filters" class="scripts-type-filters">
+                <button class="scripts-type-pill active" data-script-type="all" data-i18n="scriptsTypeAll">ALL</button>
+                <button class="scripts-type-pill" data-script-type="ct" data-i18n="scriptsTypeCt">CT</button>
+                <button class="scripts-type-pill" data-script-type="alpine" data-i18n="scriptsTypeAlpine">ALPINE</button>
+                <button class="scripts-type-pill" data-script-type="vm" data-i18n="scriptsTypeVm">VM</button>
+                <button class="scripts-type-pill" data-script-type="turnkey" data-i18n="scriptsTypeTurnkey">TURNKEY</button>
+                <button class="scripts-type-pill" data-script-type="tools" data-i18n="scriptsTypeTools">TOOLS</button>
+            </div>
+            <div class="scripts-store">
+                <div id="scripts-list" class="scripts-list"></div>
+                <div id="scripts-stage" class="scripts-stage" aria-live="polite"></div>
+            </div>
+            <div class="scripts-footer">
+                <button id="scripts-install-btn" class="scripts-btn primary" data-i18n="scriptsInstallAction" disabled>Assisted Install</button>
+                <div id="scripts-feedback" class="scripts-feedback" aria-live="polite"></div>
+            </div>
+        </div>
+    </section>
         <div class="search-container">
                 <div class="search-wrapper">
                     <div class="search-icon">
@@ -180,44 +217,6 @@
             </div>
         </div>
 
-        <section class="scripts-panel">
-            <div class="scripts-header">
-                <h2 data-i18n="communityScriptsTitle">Script Store</h2>
-                <div class="scripts-header-actions">
-                    <button id="scripts-refresh-btn" class="scripts-btn ghost" data-i18n="scriptsRefresh">Refresh</button>
-                    <button id="scripts-toggle-btn" class="scripts-btn ghost" data-i18n="scriptsToggle">Hide</button>
-                </div>
-            </div>
-            <div id="scripts-body">
-                <p class="scripts-hint" data-i18n="scriptsHint">Open one script. The detail stage shows the page. Assisted Install stays locked until then.</p>
-                <div class="scripts-controls">
-                    <div class="scripts-search-wrapper">
-                        <input id="scripts-search-input" type="text" data-i18n-placeholder="scriptsSearchPlaceholder" placeholder="Search scripts...">
-                        <button id="scripts-search-clear-btn" class="search-clear-btn hidden" title="Clear scripts search" aria-label="Clear scripts search">
-                            <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M18.3,5.71L12,12L5.71,5.71L4.29,7.12L10.59,13.41L4.29,19.71L5.71,21.12L12,14.83L18.3,21.12L19.71,19.71L13.41,13.41L19.71,7.12L18.3,5.71Z"/></svg>
-                        </button>
-                    </div>
-                    <select id="scripts-node-select"></select>
-                </div>
-                <div id="scripts-type-filters" class="scripts-type-filters">
-                    <button class="scripts-type-pill active" data-script-type="all" data-i18n="scriptsTypeAll">ALL</button>
-                    <button class="scripts-type-pill" data-script-type="ct" data-i18n="scriptsTypeCt">CT</button>
-                    <button class="scripts-type-pill" data-script-type="alpine" data-i18n="scriptsTypeAlpine">ALPINE</button>
-                    <button class="scripts-type-pill" data-script-type="vm" data-i18n="scriptsTypeVm">VM</button>
-                    <button class="scripts-type-pill" data-script-type="turnkey" data-i18n="scriptsTypeTurnkey">TURNKEY</button>
-                    <button class="scripts-type-pill" data-script-type="tools" data-i18n="scriptsTypeTools">TOOLS</button>
-                </div>
-                <div class="scripts-store">
-                    <div id="scripts-list" class="scripts-list"></div>
-                    <div id="scripts-stage" class="scripts-stage" aria-live="polite"></div>
-                </div>
-                <div class="scripts-footer">
-                    <button id="scripts-install-btn" class="scripts-btn primary" data-i18n="scriptsInstallAction" disabled>Assisted Install</button>
-                    <div id="scripts-feedback" class="scripts-feedback" aria-live="polite"></div>
-                </div>
-            </div>
-        </section>
-
         <div id="scripts-guide-modal" class="scripts-guide-modal hidden" role="dialog" aria-modal="true" aria-labelledby="scripts-guide-title">
             <div class="scripts-guide-modal-content">
                 <div class="scripts-guide-modal-header">
@@ -294,6 +293,51 @@
                         <option value="light">Light</option>
                         <option value="dark">Dark</option>
                     </select>
+                </div>
+
+                <div class="inline-settings-form-group">
+                    <label id="inline-theme-preset-label" data-i18n="themePresetLabel">Visual Style</label>
+                    <div id="inline-theme-preset-picker" class="theme-preset-picker" role="group" aria-labelledby="inline-theme-preset-label">
+                        <button type="button" class="theme-preset-swatch active" data-theme-preset-option="precision" aria-pressed="true">
+                            <span class="theme-preset-preview" aria-hidden="true">
+                                <span class="swatch-bar"></span>
+                                <span class="swatch-dots">
+                                    <span class="swatch-dot primary"></span>
+                                    <span class="swatch-dot secondary"></span>
+                                </span>
+                            </span>
+                            <span class="theme-preset-meta">
+                                <span class="theme-preset-name" data-i18n="themePresetPrecision">Precision Ops</span>
+                                <span class="theme-preset-desc" data-i18n="themePresetPrecisionDesc">Slate graphite · Amber &amp; Cyan</span>
+                            </span>
+                        </button>
+                        <button type="button" class="theme-preset-swatch" data-theme-preset-option="brass" aria-pressed="false">
+                            <span class="theme-preset-preview" aria-hidden="true">
+                                <span class="swatch-bar"></span>
+                                <span class="swatch-dots">
+                                    <span class="swatch-dot primary"></span>
+                                    <span class="swatch-dot secondary"></span>
+                                </span>
+                            </span>
+                            <span class="theme-preset-meta">
+                                <span class="theme-preset-name" data-i18n="themePresetBrass">Warm Brass</span>
+                                <span class="theme-preset-desc" data-i18n="themePresetBrassDesc">Warm graphite · Brushed brass</span>
+                            </span>
+                        </button>
+                        <button type="button" class="theme-preset-swatch" data-theme-preset-option="classic" aria-pressed="false">
+                            <span class="theme-preset-preview" aria-hidden="true">
+                                <span class="swatch-bar"></span>
+                                <span class="swatch-dots">
+                                    <span class="swatch-dot primary"></span>
+                                    <span class="swatch-dot secondary"></span>
+                                </span>
+                            </span>
+                            <span class="theme-preset-meta">
+                                <span class="theme-preset-name" data-i18n="themePresetClassic">Classic Proxmux</span>
+                                <span class="theme-preset-desc" data-i18n="themePresetClassicDesc">Deep obsidian · Turquoise &amp; Orange</span>
+                            </span>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="inline-settings-form-group">
@@ -535,25 +579,33 @@
             <p data-i18n="connecting">Connecting...</p>
         </div>
 
-        <div id="cluster-dashboard" class="cluster-dashboard hidden" aria-label="Cluster dashboard"></div>
-        <div id="cluster-tasks-panel" class="cluster-tasks-panel hidden" aria-label="Recent cluster tasks">
-            <div class="cluster-tasks-head">
-                <span class="cluster-tasks-title" data-i18n="tasksRecentTitle">Recent cluster tasks</span>
-                <span id="cluster-tasks-cluster" class="cluster-tasks-cluster"></span>
-                <button id="cluster-tasks-refresh" class="cluster-tasks-refresh" type="button" data-i18n="tasksRefreshBtn">Refresh tasks</button>
-            </div>
-            <div id="cluster-tasks-list" class="cluster-tasks-list"></div>
-        </div>
-
         <div id="resource-list" class="list">
             <!-- Resources will be injected here -->
         </div>
 
-        <section id="backup-jobs-panel" class="backup-jobs-panel hidden" aria-label="Backup jobs">
-            <div class="backup-jobs-head">
-                <span class="backup-jobs-title" data-i18n="backupJobsTitle">Backup jobs</span>
+        <div id="cluster-dashboard" class="cluster-dashboard hidden" aria-label="Cluster dashboard"></div>
+        <div id="cluster-tasks-panel" class="cluster-tasks-panel hidden is-collapsed" aria-label="Recent cluster tasks">
+            <div class="cluster-tasks-head">
+                <button type="button" id="cluster-tasks-toggle" class="dock-toggle" aria-expanded="false" aria-controls="cluster-tasks-list" data-i18n-aria-label="tasksToggle">
+                    <span class="dock-caret" aria-hidden="true"></span>
+                    <span class="cluster-tasks-title" data-i18n="tasksRecentTitle">Recent cluster tasks</span>
+                    <span id="cluster-tasks-cluster" class="cluster-tasks-cluster"></span>
+                    <span id="cluster-tasks-count" class="dock-count"></span>
+                </button>
+                <button id="cluster-tasks-refresh" class="cluster-tasks-refresh" type="button" data-i18n="tasksRefreshBtn">Refresh tasks</button>
             </div>
-            <div id="backup-jobs-list" class="backup-jobs-list"></div>
+            <div id="cluster-tasks-list" class="cluster-tasks-list" hidden></div>
+        </div>
+
+        <section id="backup-jobs-panel" class="backup-jobs-panel hidden is-collapsed" aria-label="Backup jobs">
+            <div class="backup-jobs-head">
+                <button type="button" id="backup-jobs-toggle" class="dock-toggle" aria-expanded="false" aria-controls="backup-jobs-list" data-i18n-aria-label="backupJobsToggle">
+                    <span class="dock-caret" aria-hidden="true"></span>
+                    <span class="backup-jobs-title" data-i18n="backupJobsTitle">Backup jobs</span>
+                    <span id="backup-jobs-count" class="dock-count"></span>
+                </button>
+            </div>
+            <div id="backup-jobs-list" class="backup-jobs-list" hidden></div>
         </section>
 
         <div id="backup-confirm" class="backup-confirm hidden" role="dialog" aria-modal="true" aria-labelledby="backup-confirm-text">
@@ -591,20 +643,30 @@
                     </div>
                     <div class="resource-subtitle">
                         <span class="tag os hidden"></span>
+                        <span class="node-version hidden"></span>
                         <span class="uptime hidden"></span>
                     </div>
                     <div class="user-tags hidden"></div>
                 </div>
                 <div class="row-meters" aria-label="CPU, RAM, Disk">
-                    <span class="row-meter"><span class="row-meter-label">CPU</span> <span class="row-cpu-value">–</span></span>
-                    <span class="row-meter"><span class="row-meter-label">RAM</span> <span class="row-mem-value">–</span></span>
-                    <span class="row-meter"><span class="row-meter-label">Disk</span> <span class="row-disk-value">–</span></span>
+                    <span class="row-meter" data-meter="cpu">
+                        <span class="row-meter-head"><span class="row-meter-label">CPU</span><span class="row-cpu-value">–</span></span>
+                        <span class="row-meter-bar" aria-hidden="true"><span class="row-meter-fill"></span></span>
+                    </span>
+                    <span class="row-meter" data-meter="mem">
+                        <span class="row-meter-head"><span class="row-meter-label">RAM</span><span class="row-mem-value">–</span></span>
+                        <span class="row-meter-bar" aria-hidden="true"><span class="row-meter-fill"></span></span>
+                    </span>
+                    <span class="row-meter" data-meter="disk">
+                        <span class="row-meter-head"><span class="row-meter-label">Disk</span><span class="row-disk-value">–</span></span>
+                        <span class="row-meter-bar" aria-hidden="true"><span class="row-meter-fill"></span></span>
+                    </span>
                 </div>
                 <div class="actions">
-                    <button class="action-btn novnc" title="Open noVNC Console">noVNC</button>
-                    <button class="action-btn spice hidden" title="Download SPICE .vv file">SPICE</button>
-                    <button class="action-btn shell hidden" title="Open Shell">Shell</button>
-                    <button class="action-btn ssh hidden" title="Connect via SSH">SSH</button>
+                    <button class="action-btn novnc" title="Open noVNC Console"><svg class="action-btn-icon" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M21,16H3V4H21M21,2H3C1.89,2 1,2.89 1,4V16A2,2 0 0,0 3,18H10V20H8V22H16V20H14V18H21A2,2 0 0,0 23,16V4C23,2.89 22.1,2 21,2Z"/></svg><span>noVNC</span></button>
+                    <button class="action-btn spice hidden" title="Download SPICE .vv file"><svg class="action-btn-icon" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M4,6H20V16H4M20,18A2,2 0 0,0 22,16V6C22,4.89 21.1,4 20,4H4C2.89,4 2,4.89 2,6V16A2,2 0 0,0 4,18H0V20H24V18H20Z"/></svg><span>SPICE</span></button>
+                    <button class="action-btn shell hidden" title="Open Shell"><svg class="action-btn-icon" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M20,19V7H4V19H20M20,3A2,2 0 0,1 22,5V19A2,2 0 0,1 20,21H4A2,2 0 0,1 2,19V5C2,3.89 2.9,3 4,3H20M13,17V15H18V17H13M9.58,13L5.57,9H8.4L11.7,12.3C12.09,12.69 12.09,13.33 11.7,13.72L8.42,17H5.59L9.58,13Z"/></svg><span>Shell</span></button>
+                    <button class="action-btn ssh hidden" title="Connect via SSH"><svg class="action-btn-icon" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M12.65,10C11.83,7.67 9.61,6 7,6A6,6 0 0,0 1,12A6,6 0 0,0 7,18C9.61,18 11.83,16.33 12.65,14H17V18H21V14H23V10H12.65M7,14A2,2 0 0,1 5,12A2,2 0 0,1 7,10A2,2 0 0,1 9,12A2,2 0 0,1 7,14Z"/></svg><span>SSH</span></button>
                 </div>
             </div>
             <div class="details-drawer">

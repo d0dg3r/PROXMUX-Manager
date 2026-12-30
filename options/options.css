@@ -74,7 +74,7 @@ body.dark-theme {
 }
 
 body {
-    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-family: "Inter", "Segoe UI", sans-serif;
     background-color: var(--bg-color);
     color: var(--text-primary);
     margin: 0;
@@ -749,5 +749,200 @@ textarea.form-control {
 
 .ssh-key-catalog-add-btn {
     margin-top: 6px;
+}
+
+/* Taktile Präzisions-Oberfläche synchron zu popup/theme-tokens.css */
+html {
+    font-size: calc(16px * var(--ui-scale, 1));
+}
+
+body {
+    font-family: var(--font-ui);
+    background: var(--bg-color);
+    color: var(--text-primary);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+}
+
+.form-group label,
+.form-group.separator h3 {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.logo {
+    width: 30px;
+    height: 30px;
+    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.3));
+}
+
+h1.branded-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+}
+
+h1.branded-title .prox {
+    color: var(--brand-prox);
+}
+
+h1.branded-title .mux {
+    color: var(--brand-mux);
+}
+
+.card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    box-shadow: var(--shadow-card), inset 0 1px 0 var(--bevel-top);
+}
+
+.tabs {
+    display: inline-flex;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 8px;
+    background: var(--surface-recessed);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-inset);
+}
+
+.tab-btn,
+.tab-btn.active {
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-weight: 500;
+    transition: color var(--motion-fast), background-color var(--motion-fast), border-color var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+.tab-btn:hover {
+    color: var(--text-primary);
+}
+
+.tab-btn.active {
+    color: var(--text-primary);
+    background: var(--surface-elevated);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-keycap), inset 0 1px 0 var(--bevel-top);
+    font-weight: 600;
+}
+
+.settings-subtabs {
+    display: inline-flex;
+    gap: 3px;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-recessed);
+    box-shadow: var(--shadow-inset);
+}
+
+.settings-subtab-btn,
+.settings-subtab-btn.active {
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-weight: 500;
+    transition: color var(--motion-fast), background-color var(--motion-fast), border-color var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+.settings-subtab-btn:hover {
+    color: var(--text-primary);
+}
+
+.settings-subtab-btn.active {
+    color: var(--text-primary);
+    background: var(--surface-elevated);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-keycap), inset 0 1px 0 var(--bevel-top);
+    font-weight: 600;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+    border-radius: 6px;
+    background: var(--surface-recessed);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-inset);
+    transition: border-color var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring), var(--shadow-inset);
+}
+
+.primary-btn,
+.primary-btn:hover,
+#no-auth .onboarding-actions #open-settings-overlay {
+    background: var(--accent);
+    background-image: none;
+    color: var(--accent-ink);
+    border: 1px solid color-mix(in srgb, var(--accent) 80%, #000);
+    border-radius: 7px;
+    box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    transform: none;
+    font-weight: 600;
+}
+
+.primary-btn:hover {
+    filter: brightness(1.07);
+}
+
+.secondary-btn {
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    border-radius: 7px;
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--bevel-top);
+}
+
+.secondary-btn:hover {
+    background: var(--hover-bg);
+    border-color: var(--border-strong);
+}
+
+#ui-scale-value,
+.help-code {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+body.options-onboarding #no-auth.onboarding-surface:not(.hidden) {
+    justify-content: center;
+    max-width: 460px;
+}
+
+#no-auth.onboarding-surface h3 {
+    font-size: 1.4rem;
+    font-weight: 600;
+}
+
+#no-auth .onboarding-actions {
+    grid-template-columns: 1fr;
+}
+
+input[type="range"] {
+    accent-color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }
 

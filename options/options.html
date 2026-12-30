@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <title>PROXMUX Options</title>
+    <link rel="stylesheet" href="../popup/fonts.css">
     <link rel="stylesheet" href="options.css">
+    <link rel="stylesheet" href="../popup/theme-tokens.css">
 </head>
 <body>
     <div class="container">
@@ -90,6 +92,51 @@
                         <option value="light">Light</option>
                         <option value="dark">Dark</option>
                     </select>
+                </div>
+
+                <div class="form-group">
+                    <label id="theme-preset-label" data-i18n="themePresetLabel">Visual Style</label>
+                    <div id="theme-preset-picker" class="theme-preset-picker" role="group" aria-labelledby="theme-preset-label">
+                        <button type="button" class="theme-preset-swatch active" data-theme-preset-option="precision" aria-pressed="true">
+                            <span class="theme-preset-preview" aria-hidden="true">
+                                <span class="swatch-bar"></span>
+                                <span class="swatch-dots">
+                                    <span class="swatch-dot primary"></span>
+                                    <span class="swatch-dot secondary"></span>
+                                </span>
+                            </span>
+                            <span class="theme-preset-meta">
+                                <span class="theme-preset-name" data-i18n="themePresetPrecision">Precision Ops</span>
+                                <span class="theme-preset-desc" data-i18n="themePresetPrecisionDesc">Slate graphite · Amber &amp; Cyan</span>
+                            </span>
+                        </button>
+                        <button type="button" class="theme-preset-swatch" data-theme-preset-option="brass" aria-pressed="false">
+                            <span class="theme-preset-preview" aria-hidden="true">
+                                <span class="swatch-bar"></span>
+                                <span class="swatch-dots">
+                                    <span class="swatch-dot primary"></span>
+                                    <span class="swatch-dot secondary"></span>
+                                </span>
+                            </span>
+                            <span class="theme-preset-meta">
+                                <span class="theme-preset-name" data-i18n="themePresetBrass">Warm Brass</span>
+                                <span class="theme-preset-desc" data-i18n="themePresetBrassDesc">Warm graphite · Brushed brass</span>
+                            </span>
+                        </button>
+                        <button type="button" class="theme-preset-swatch" data-theme-preset-option="classic" aria-pressed="false">
+                            <span class="theme-preset-preview" aria-hidden="true">
+                                <span class="swatch-bar"></span>
+                                <span class="swatch-dots">
+                                    <span class="swatch-dot primary"></span>
+                                    <span class="swatch-dot secondary"></span>
+                                </span>
+                            </span>
+                            <span class="theme-preset-meta">
+                                <span class="theme-preset-name" data-i18n="themePresetClassic">Classic Proxmux</span>
+                                <span class="theme-preset-desc" data-i18n="themePresetClassicDesc">Deep obsidian · Turquoise &amp; Orange</span>
+                            </span>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="form-group">
@@ -348,7 +395,7 @@
             <div class="card about-card">
                 <img src="../store/proxmux_logo.png" alt="Logo" class="about-logo">
                 <h2>PROXMUX Manager</h2>
-                <p class="version">Version 1.4.1</p>
+                <p class="version">Version 1.5.0</p>
                 <p data-i18n="aboutProjectCredit">Created 2026 by d0dg3r (Joe Mild).</p>
                 <p data-i18n="aboutProjectHomage">This project is a tribute to Proxmox VE 0.9, first released on April 15, 2008 — and a small nod to the great milestones in computer history: Linux, Git, and Proxmox ;)</p>
                 <p>

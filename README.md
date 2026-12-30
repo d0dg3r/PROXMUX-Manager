@@ -23,8 +23,9 @@ PROXMUX Manager monitors and operates Proxmox VE clusters in the browser. It run
 - **Onboarding**: Shown while no cluster with URL and token is stored. Configure, token help, and Settings-Backup import are the three paths in.
 - **SSH export**: OpenSSH config, PuTTY `.reg`, or CSV for Linux guests with an address.
 - **Settings-Backup**: Password-encrypted export and import of the extension settings. This is not a Proxmox backup job. Chrome and Firefox do not share storage. Settings-Backup is the way to carry a setup between them.
+- **Visual presets**: Choose between three curated Dark & Light presets (**Precision Ops**, **Warm Brass**, **Classic Proxmux**) directly from settings.
 - **Local tokens**: API tokens stay in `chrome.storage.local`. They are not encrypted at rest by the extension. Requests go only to the configured Proxmox host.
-- **Third-party hosts**: The Script Store loads the list from GitHub and the opened detail page from community-scripts.org. The interface loads Outfit from Google Fonts.
+- **Third-party hosts**: The Script Store loads the list from GitHub and the opened detail page from community-scripts.org. The UI typeface (Inter) is bundled locally; no external font servers are contacted.
 
 ## UI & Themes
 
@@ -145,6 +146,13 @@ See [PRIVACY.md](PRIVACY.md), [PRIVACY_DE.md](PRIVACY_DE.md), and [SECURITY.md](
   - `store/firefox_screenshot_03_script_store_1280x800.png`
   - `store/firefox_screenshot_04_onboarding_1280x800.png`
   - `store/firefox_screenshot_05_floating_window_1280x800.png`
+
+## What's New in v1.5.0
+
+- **Tactile Precision UI**: Stepped surfaces, segmented cluster tabs with color dots, elevated KPI dashboard tiles, tinted task status badges, and inline CPU/RAM/disk load bars with threshold coloring.
+- **3 Visual Style Presets**: Switch live between **Precision Ops** (default), **Warm Brass**, and **Classic Proxmux** — each tuned for both Dark and Light mode.
+- **Local Typography**: Bundled Inter UI font paired with tabular monospace telemetry, removing external Google Fonts requests.
+- **Node PVE Version & Collapsible Docks**: Online nodes show their PVE version inline, while Recent Tasks and Backup Jobs fold cleanly as compact docks.
 
 ## What's New in v1.4.1
 

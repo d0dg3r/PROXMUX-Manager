@@ -734,6 +734,9 @@
     "tasksRecentTitle": {
         "message": "Letzte Cluster-Tasks"
     },
+    "tasksToggle": {
+        "message": "Letzte Cluster-Tasks ein- oder ausblenden"
+    },
     "tasksRefreshBtn": {
         "message": "Tasks aktualisieren"
     },
@@ -800,6 +803,9 @@
     "backupJobsTitle": {
         "message": "Backup-Jobs"
     },
+    "backupJobsToggle": {
+        "message": "Backup-Jobs ein- oder ausblenden"
+    },
     "backupJobsEmpty": {
         "message": "Keine Backup-Jobs."
     },
@@ -816,7 +822,13 @@
         "message": "Gast sichern"
     },
     "backupConfirmText": {
-        "message": "Backup von $GUEST$ starten?"
+        "message": "Backup von $GUEST$ starten?",
+        "placeholders": {
+            "guest": {
+                "content": "$1",
+                "example": "web-01"
+            }
+        }
     },
     "backupConfirmJobLabel": {
         "message": "Backup-Job"
@@ -880,5 +892,26 @@
     },
     "scriptsStageNoCredentials": {
         "message": "Keine Startzugänge auf der Seite."
+    },
+    "themePresetLabel": {
+        "message": "Stil-Preset"
+    },
+    "themePresetPrecision": {
+        "message": "Precision Ops"
+    },
+    "themePresetPrecisionDesc": {
+        "message": "Schiefer-Graphit · Amber & Cyan"
+    },
+    "themePresetBrass": {
+        "message": "Warm Brass"
+    },
+    "themePresetBrassDesc": {
+        "message": "Warmes Graphit · Messing"
+    },
+    "themePresetClassic": {
+        "message": "Classic Proxmux"
+    },
+    "themePresetClassicDesc": {
+        "message": "Tiefes Obsidian · Türkis & Orange"
     }
 }
