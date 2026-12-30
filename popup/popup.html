@@ -182,14 +182,14 @@
 
         <section class="scripts-panel">
             <div class="scripts-header">
-                <h2 data-i18n="communityScriptsTitle">Proxmox VE Scripts</h2>
+                <h2 data-i18n="communityScriptsTitle">Script Store</h2>
                 <div class="scripts-header-actions">
                     <button id="scripts-refresh-btn" class="scripts-btn ghost" data-i18n="scriptsRefresh">Refresh</button>
                     <button id="scripts-toggle-btn" class="scripts-btn ghost" data-i18n="scriptsToggle">Hide</button>
                 </div>
             </div>
             <div id="scripts-body">
-                <p class="scripts-hint" data-i18n="scriptsHint">Select one script, then copy commands, open the node shell, and auto-paste.</p>
+                <p class="scripts-hint" data-i18n="scriptsHint">Open one script. The detail stage shows the page. Assisted Install stays locked until then.</p>
                 <div class="scripts-controls">
                     <div class="scripts-search-wrapper">
                         <input id="scripts-search-input" type="text" data-i18n-placeholder="scriptsSearchPlaceholder" placeholder="Search scripts...">
@@ -212,7 +212,7 @@
                     <div id="scripts-stage" class="scripts-stage" aria-live="polite"></div>
                 </div>
                 <div class="scripts-footer">
-                    <button id="scripts-install-btn" class="scripts-btn primary" data-i18n="scriptsInstallAction" disabled>Copy + auto-paste + open shell</button>
+                    <button id="scripts-install-btn" class="scripts-btn primary" data-i18n="scriptsInstallAction" disabled>Assisted Install</button>
                     <div id="scripts-feedback" class="scripts-feedback" aria-live="polite"></div>
                 </div>
             </div>

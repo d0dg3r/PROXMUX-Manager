@@ -544,7 +544,7 @@ test.describe('PROXMUX daily surface regressions', () => {
     });
 
     await expect(page.locator('#script-docker')).toBeVisible();
-    await page.check('#script-docker');
+    await page.click('#script-docker');
     const labNodeValue = await page.locator('#scripts-node-select option', { hasText: 'pve-lab-01' }).getAttribute('value');
     await page.selectOption('#scripts-node-select', labNodeValue);
     await page.click('#scripts-install-btn');
@@ -588,7 +588,7 @@ test.describe('PROXMUX daily surface regressions', () => {
       }
     });
 
-    await page.locator('#script-docker-vm').locator('xpath=ancestor::label').locator('.script-guide-btn').click();
+    await page.click('#script-docker-vm');
     await expect.poll(async () => page.evaluate(() => (window.__guideUrls || []).join(' '))).toContain('/scripts/docker');
     const urls = await page.evaluate(() => window.__guideUrls || []);
     expect(urls.some((url) => url.includes('/scripts/docker-vm'))).toBeFalsy();
@@ -726,6 +726,10 @@ test.describe('PROXMUX daily surface regressions', () => {
     await expect(page.locator('#scripts-stage')).toBeVisible();
     await expect(page.locator('#scripts-stage')).toContainText('No script selected');
     await expect(page.locator('#scripts-install-btn')).toBeDisabled();
+    await expect(page.locator('#scripts-list input[type="checkbox"]')).toHaveCount(0);
+    await expect(page.locator('#scripts-list .script-guide-btn')).toHaveCount(0);
+    await expect(page.locator('#script-docker')).toContainText('docker.sh');
+    await expect(page.locator('#script-docker')).toContainText('CT');
   });
 
   test('opening a script shows tree command and hides start credentials until revealed', async ({ page }) => {
@@ -757,7 +761,7 @@ test.describe('PROXMUX daily surface regressions', () => {
         }
       }),
       scriptPages: {
-        docker: '<html><body><h1>docker</h1><p>ct/docker.sh</p><p>Docker verwaltet Container.</p><span data-default-user>admin</span><span data-default-passwd>stage-secret</span><p>Website command: bash -c "$(curl -fsSL https://example.invalid/other.sh)"</p></body></html>'
+        docker: '<html><body><h1>Docker</h1><p>ct/docker.sh</p><h2>About</h2><p>Docker verwaltet Container.</p><h2>Notes</h2><p>Website command stays unused.</p><dt>Category</dt><dd><a href="/categories?category=containers">Containers</a></dd><span data-slot="badge">Container</span><span data-slot="badge">x86-64 · ARM64</span><img class="script-logo" src="https://cdn.example/docker.webp"><script type="application/json">{"website":"https://www.docker.com/","screenshots":[{"url":"https://cdn.example/docker-shot.png"}],"install_methods":[{"resources":{"cpu":2,"hdd":4,"os":"Debian","ram":2048,"version":"13"}}]}</script><span data-default-user>admin</span><span data-default-passwd>stage-secret</span><p>Website command: bash -c "$(curl -fsSL https://example.invalid/other.sh)"</p></body></html>'
       },
       resourcesByHost: {
         'pve-prod-01.lan': [
@@ -766,7 +770,15 @@ test.describe('PROXMUX daily surface regressions', () => {
       }
     });
 
-    await page.locator('#script-docker').locator('xpath=ancestor::label').click();
+    await page.click('#script-docker');
+    await expect(page.locator('#scripts-stage')).toContainText('Docker');
+    await expect(page.locator('#scripts-stage')).toContainText('Docker verwaltet Container.');
+    await expect(page.locator('#scripts-stage')).toContainText('Containers');
+    await expect(page.locator('#scripts-stage')).toContainText('Debian 13');
+    await expect(page.locator('#scripts-stage')).toContainText('CPU 2');
+    await expect(page.locator('#scripts-stage')).toContainText('https://www.docker.com/');
+    await expect(page.locator('#scripts-stage img.scripts-stage-logo')).toHaveAttribute('src', 'https://cdn.example/docker.webp');
+    await expect(page.locator('#scripts-stage .scripts-stage-shots img')).toHaveAttribute('src', 'https://cdn.example/docker-shot.png');
     await expect(page.locator('#scripts-stage')).toContainText('ct/docker.sh');
     await expect(page.locator('#scripts-stage')).toContainText('https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/ct/docker.sh');
     await expect(page.locator('#scripts-stage')).not.toContainText('example.invalid');
@@ -777,7 +789,7 @@ test.describe('PROXMUX daily surface regressions', () => {
     await page.click('#scripts-credentials-reveal');
     await expect(page.locator('#scripts-stage')).toContainText('stage-secret');
 
-    await page.locator('#script-nginx').locator('xpath=ancestor::label').click();
+    await page.click('#script-nginx');
     await expect(page.locator('#scripts-stage')).toContainText('ct/nginx.sh');
     await expect(page.locator('#scripts-stage')).not.toContainText('ct/docker.sh');
 
@@ -814,11 +826,90 @@ test.describe('PROXMUX daily surface regressions', () => {
       }
     });
 
-    await page.locator('#script-docker').locator('xpath=ancestor::label').click();
+    await page.click('#script-docker');
     await expect(page.locator('#scripts-stage')).toContainText('ct/docker.sh');
     await expect(page.locator('#scripts-stage')).toContainText('Details are missing');
     await expect(page.locator('#scripts-stage')).not.toContainText('foreign-secret');
     await expect(page.locator('#scripts-stage')).not.toContainText('Foreign App');
+  });
+
+  test('start credentials stay hidden when the about section has no later heading', async ({ page }) => {
+    await openPopup(page, {
+      storage: baseStorage({
+        scriptsPanelCollapsed: false,
+        communityScriptsCatalogCacheV1: {
+          source: 'fixture',
+          updatedAt: Date.now(),
+          schemaVersion: 2,
+          scripts: [{
+            slug: 'docker',
+            guideSlug: 'docker',
+            name: 'Docker',
+            type: 'ct',
+            installUrl: 'https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/ct/docker.sh',
+            scriptPath: 'ct/docker.sh'
+          }]
+        }
+      }),
+      scriptPages: {
+        docker: '<html><body><h1>Docker</h1><p>ct/docker.sh</p><h2>About</h2><p>Docker runs containers on the host.</p><dt>Category</dt><dd><a href="/categories">Containers</a></dd><span data-slot="badge">Container</span><span data-default-user>root</span><span data-default-passwd>page-secret</span></body></html>'
+      },
+      resourcesByHost: {
+        'pve-prod-01.lan': [
+          { type: 'node', node: 'pve-prod-01', status: 'online', cpu: 0.1, mem: 1, maxmem: 2 }
+        ]
+      }
+    });
+
+    await page.click('#script-docker');
+    await expect(page.locator('#scripts-stage')).toContainText('Docker runs containers on the host.');
+    await expect(page.locator('#scripts-stage')).not.toContainText('page-secret');
+    await expect(page.locator('#scripts-list')).not.toContainText('page-secret');
+    await page.click('#scripts-credentials-reveal');
+    await expect(page.locator('#scripts-stage')).toContainText('page-secret');
+  });
+
+  test('a filter that hides the open script clears the detail stage', async ({ page }) => {
+    await openPopup(page, {
+      storage: baseStorage({
+        scriptsPanelCollapsed: false,
+        communityScriptsCatalogCacheV1: {
+          source: 'fixture',
+          updatedAt: Date.now(),
+          schemaVersion: 2,
+          scripts: [
+            {
+              slug: 'docker',
+              guideSlug: 'docker',
+              name: 'Docker',
+              type: 'ct',
+              installUrl: 'https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/ct/docker.sh',
+              scriptPath: 'ct/docker.sh'
+            },
+            {
+              slug: 'nginx',
+              guideSlug: 'nginx',
+              name: 'Nginx',
+              type: 'ct',
+              installUrl: 'https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/ct/nginx.sh',
+              scriptPath: 'ct/nginx.sh'
+            }
+          ]
+        }
+      }),
+      resourcesByHost: {
+        'pve-prod-01.lan': [
+          { type: 'node', node: 'pve-prod-01', status: 'online', cpu: 0.1, mem: 1, maxmem: 2 }
+        ]
+      }
+    });
+
+    await page.click('#script-docker');
+    await expect(page.locator('#scripts-stage')).toContainText('ct/docker.sh');
+    await page.fill('#scripts-search-input', 'nginx');
+    await expect(page.locator('#script-docker')).toHaveCount(0);
+    await expect(page.locator('#scripts-stage')).toContainText('No script selected');
+    await expect(page.locator('#scripts-install-btn')).toBeDisabled();
   });
 
   test('gear is named settings and tasks stay visible without the dashboard', async ({ page }) => {
@@ -1300,12 +1391,12 @@ test.describe('PROXMUX daily surface regressions', () => {
       }
     });
 
-    await page.locator('#script-docker').locator('xpath=ancestor::label').click();
+    await page.click('#script-docker');
     await expect(page.locator('#scripts-stage')).toContainText('ct/docker.sh');
     await page.click('[data-cluster-tab="lab"]');
-    await expect(page.locator('#script-docker')).toBeChecked();
+    await expect(page.locator('#script-docker')).toHaveAttribute('aria-current', 'true');
     await page.reload();
-    await expect(page.locator('#script-docker')).toBeChecked();
+    await expect(page.locator('#script-docker')).toHaveAttribute('aria-current', 'true');
     await expect(page.locator('#scripts-stage')).toContainText('ct/docker.sh');
   });
 

@@ -514,13 +514,13 @@ test.describe('PROXMUX Popup (Mock Environment)', () => {
   test('should show script type badges and filter by type', async ({ page }) => {
     const badges = page.locator('#scripts-list .script-type-badge');
     const alpineFilter = page.locator('.scripts-type-pill[data-script-type="alpine"]');
-    await expect(badges).toHaveCount(3);
+    await expect(badges).toHaveCount(6);
     await expect(badges.nth(0)).toHaveText('CT');
     await expect(badges.nth(1)).toHaveText('VM');
-    await expect(badges.nth(2)).toHaveText('CT');
+    await expect(badges.nth(2)).toHaveText('ALPINE');
 
     await expect(page.locator('.scripts-type-pill[data-script-type="other"]')).toHaveCount(0);
-    await expect(page.locator('.scripts-type-pill[data-script-type="tools"]')).toHaveCount(0);
+    await expect(page.locator('.scripts-type-pill[data-script-type="tools"]')).toHaveCount(1);
     await expect(alpineFilter).toHaveCount(1);
 
     const vmFilter = page.locator('.scripts-type-pill[data-script-type="vm"]');
@@ -543,52 +543,48 @@ test.describe('PROXMUX Popup (Mock Environment)', () => {
     await expect(rows.nth(5)).toHaveClass(/hidden/);
   });
 
-  test('should show Alpine-LXC and only whitelisted tools groups', async ({ page }) => {
-    const headers = page.locator('#scripts-list .scripts-group-header');
-    await expect(headers).toHaveCount(4);
-    await expect(headers.nth(0)).toHaveText('Alpine-LXC');
-    await expect(headers.nth(1)).toHaveText('TOOLS / ADDON');
-    await expect(headers.nth(2)).toHaveText('TOOLS / PVE');
-    await expect(headers.nth(3)).toHaveText('TOOLS / COPY-DATA');
-    await expect(page.locator('#scripts-list .scripts-group-header', { hasText: 'TOOLS / MEDIA' })).toHaveCount(0);
+  test('should keep the rail to filename and type', async ({ page }) => {
+    await expect(page.locator('#scripts-list .scripts-group-header')).toHaveCount(0);
+    await expect(page.locator('#scripts-list input[type="checkbox"]')).toHaveCount(0);
+    await expect(page.locator('.script-guide-btn')).toHaveCount(0);
+    await expect(page.locator('#script-docker')).toContainText('docker.sh');
+    await expect(page.locator('#script-docker')).toContainText('CT');
+    await expect(page.locator('#script-usb-mount-helper')).toContainText('TOOLS');
   });
 
-  test('should render script rows with title only', async ({ page }) => {
-    const metaRows = page.locator('#scripts-list .script-meta');
-    await expect(metaRows).toHaveCount(0);
-  });
+  test('should open the detail stage and hide start credentials until revealed', async ({ page }) => {
+    const stage = page.locator('#scripts-stage');
+    await expect(stage).toContainText('No script selected');
+    await expect(page.locator('#scripts-install-btn')).toBeDisabled();
 
-  test('should open script guide modal from list row', async ({ page }) => {
-    const guideButton = page.locator('.script-guide-btn').first();
-    const guideModal = page.locator('#scripts-guide-modal');
-    const guideBody = page.locator('#scripts-guide-body');
+    await page.click('#script-docker');
+    await expect(stage).toContainText('Docker');
+    await expect(stage).toContainText('docker.sh');
+    await expect(stage).not.toContainText('mock-secret');
+    await page.click('#scripts-credentials-reveal');
+    await expect(stage).toContainText('mock-secret');
 
-    await guideButton.click();
-    await expect(guideModal).not.toHaveClass(/hidden/);
-    await expect(guideBody).toContainText('About');
-    await expect(guideBody).toContainText('Install');
-    await expect(guideBody).toContainText('Details');
-    await expect(guideBody).toContainText('Install Methods');
-    await expect(guideBody).toContainText('Version');
-    await expect(guideBody).toContainText('default');
-
-    await page.locator('#scripts-guide-close').click();
-    await expect(guideModal).toHaveClass(/hidden/);
+    await page.click('#script-ubuntu-vm');
+    await expect(stage).toContainText('ubuntu-vm.sh');
+    await expect(stage).not.toContainText('docker.sh');
+    await page.click('#scripts-stage-close');
+    await expect(stage).toContainText('No script selected');
+    await expect(page.locator('#scripts-install-btn')).toBeDisabled();
   });
 
   test('should keep selection feedback hidden and show install feedback', async ({ page }) => {
-    const firstCheckbox = page.locator('.mock-script-checkbox').first();
-    const secondCheckbox = page.locator('.mock-script-checkbox').nth(1);
+    const firstRow = page.locator('#script-docker');
+    const secondRow = page.locator('#script-ubuntu-vm');
     const feedback = page.locator('#scripts-feedback');
     const installBtn = page.locator('#scripts-install-btn');
 
-    await firstCheckbox.check();
+    await firstRow.click();
     await expect(feedback).toHaveText('');
-    await expect(firstCheckbox).toBeChecked();
+    await expect(firstRow).toHaveAttribute('aria-current', 'true');
 
-    await secondCheckbox.check();
-    await expect(firstCheckbox).not.toBeChecked();
-    await expect(secondCheckbox).toBeChecked();
+    await secondRow.click();
+    await expect(firstRow).toHaveAttribute('aria-current', 'false');
+    await expect(secondRow).toHaveAttribute('aria-current', 'true');
     await expect(feedback).toHaveText('');
 
     await installBtn.click();

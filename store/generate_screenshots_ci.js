@@ -400,8 +400,9 @@ async function installHarness(page, sceneId, theme) {
       if (requestUrl.startsWith('https://community-scripts.org/scripts/')) {
         const slug = decodeURIComponent(requestUrl.split('/scripts/')[1] || '').split(/[?#]/)[0];
         const pathHint = slug === 'debian' ? 'vm/debian.sh' : slug === 'post-install' ? 'tools/pve/post-install.sh' : `ct/${slug}.sh`;
+        const title = slug === 'docker' ? 'Docker' : slug === 'nginx' ? 'Nginx' : slug === 'debian' ? 'Debian' : slug === 'post-install' ? 'Post Install' : slug;
         return new Response(
-          `<html><body><h1>${slug}</h1><p>${pathHint}</p><p>${slug} detail from the matching script page.</p><span data-default-user>admin</span><span data-default-passwd>hidden-start-secret</span></body></html>`,
+          `<html><body><h1>${title}</h1><p>${pathHint}</p><h2>About</h2><p>${title} detail from the matching script page.</p><dt>Category</dt><dd><a href="/categories">Containers</a></dd><span data-slot="badge">Container</span><span data-default-user>admin</span><span data-default-passwd>hidden-start-secret</span></body></html>`,
           { status: 200, headers: { 'content-type': 'text/html' } }
         );
       }
@@ -666,13 +667,14 @@ async function applySceneState(page, sceneId) {
   if (sceneId === 'script_store') {
     await page.waitForSelector('#scripts-body:not(.hidden)');
     await page.waitForSelector('#script-docker');
-    await page.locator('#script-docker').locator('xpath=ancestor::label').click();
+    await page.click('#script-docker');
     await page.waitForFunction(() => {
       const stage = document.getElementById('scripts-stage');
       const text = stage ? stage.textContent || '' : '';
       return text.includes('ct/docker.sh') && !text.includes('hidden-start-secret');
     });
     await page.waitForSelector('#scripts-credentials-reveal');
+    await page.locator('#scripts-stage').scrollIntoViewIfNeeded();
   }
 }
 

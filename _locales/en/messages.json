@@ -219,10 +219,10 @@
         "message": "Finalizing..."
     },
     "communityScriptsTitle": {
-        "message": "Proxmox VE Scripts"
+        "message": "Script Store"
     },
     "scriptsHint": {
-        "message": "Select one script, then copy commands, open the node shell, and auto-paste."
+        "message": "Open one script. The detail stage shows the page. Assisted Install stays locked until then."
     },
     "scriptsSearchPlaceholder": {
         "message": "Search scripts..."
@@ -237,7 +237,7 @@
         "message": "Show"
     },
     "scriptsInstallAction": {
-        "message": "Copy + auto-paste + open shell"
+        "message": "Assisted Install"
     },
     "scriptsLoading": {
         "message": "Loading script catalog..."
@@ -859,5 +859,26 @@
     },
     "scriptsStageHide": {
         "message": "Hide"
+    },
+    "scriptsStageOs": {
+        "message": "OS"
+    },
+    "scriptsStageArch": {
+        "message": "Architecture"
+    },
+    "scriptsStageCpu": {
+        "message": "CPU"
+    },
+    "scriptsStageRam": {
+        "message": "RAM"
+    },
+    "scriptsStageDisk": {
+        "message": "Disk"
+    },
+    "scriptsStageWebsite": {
+        "message": "Website"
+    },
+    "scriptsStageNoCredentials": {
+        "message": "No start credentials on the page."
     }
 }

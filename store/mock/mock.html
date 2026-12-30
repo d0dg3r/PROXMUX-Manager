@@ -121,101 +121,45 @@
                     <button class="scripts-type-pill" data-script-type="alpine">ALPINE</button>
                     <button class="scripts-type-pill" data-script-type="vm">VM</button>
                     <button class="scripts-type-pill" data-script-type="turnkey">TURNKEY</button>
+                    <button class="scripts-type-pill" data-script-type="tools">TOOLS</button>
                 </div>
-                <div id="scripts-list" class="scripts-list">
-                    <label class="script-row" data-script-type="ct">
-                        <div class="script-row-main">
-                            <input type="checkbox" class="mock-script-checkbox" value="docker">
-                            <div class="script-info">
-                                <div class="script-title-row">
-                                    <div class="script-title">Docker</div>
-                                    <span class="script-type-badge type-ct">CT</span>
-                                </div>
-                            </div>
-                        </div>
-                        <button type="button" class="scripts-btn ghost script-guide-btn" data-script-slug="docker">Guide</button>
-                    </label>
-                    <label class="script-row" data-script-type="vm">
-                        <div class="script-row-main">
-                            <input type="checkbox" class="mock-script-checkbox" value="ubuntu-vm">
-                            <div class="script-info">
-                                <div class="script-title-row">
-                                    <div class="script-title">Ubuntu VM</div>
-                                    <span class="script-type-badge type-vm">VM</span>
-                                </div>
-                            </div>
-                        </div>
-                        <button type="button" class="scripts-btn ghost script-guide-btn" data-script-slug="ubuntu-vm">Guide</button>
-                    </label>
-                    <div class="scripts-group-header">Alpine-LXC</div>
-                    <label class="script-row" data-script-type="alpine">
-                        <div class="script-row-main">
-                            <input type="checkbox" class="mock-script-checkbox" value="alpine-adguard">
-                            <div class="script-info">
-                                <div class="script-title-row">
-                                    <div class="script-title">Alpine AdGuard</div>
-                                    <span class="script-type-badge type-ct">CT</span>
-                                </div>
-                            </div>
-                        </div>
-                        <button type="button" class="scripts-btn ghost script-guide-btn" data-script-slug="alpine-adguard">Guide</button>
-                    </label>
-                    <div class="scripts-group-header">TOOLS / ADDON</div>
-                    <label class="script-row" data-script-type="tools-group">
-                        <div class="script-row-main">
-                            <input type="checkbox" class="mock-script-checkbox" value="usb-mount-helper">
-                            <div class="script-info">
-                                <div class="script-title-row">
-                                    <div class="script-title">USB Mount Helper</div>
-                                </div>
-                            </div>
-                        </div>
-                        <button type="button" class="scripts-btn ghost script-guide-btn" data-script-slug="usb-mount-helper">Guide</button>
-                    </label>
-                    <div class="scripts-group-header">TOOLS / PVE</div>
-                    <label class="script-row" data-script-type="tools-group">
-                        <div class="script-row-main">
-                            <input type="checkbox" class="mock-script-checkbox" value="pve-kernel-cleanup">
-                            <div class="script-info">
-                                <div class="script-title-row">
-                                    <div class="script-title">PVE Kernel Cleanup</div>
-                                </div>
-                            </div>
-                        </div>
-                        <button type="button" class="scripts-btn ghost script-guide-btn" data-script-slug="pve-kernel-cleanup">Guide</button>
-                    </label>
-                    <div class="scripts-group-header">TOOLS / COPY-DATA</div>
-                    <label class="script-row" data-script-type="tools-group">
-                        <div class="script-row-main">
-                            <input type="checkbox" class="mock-script-checkbox" value="copy-data-migrate">
-                            <div class="script-info">
-                                <div class="script-title-row">
-                                    <div class="script-title">Copy Data Migrate</div>
-                                </div>
-                            </div>
-                        </div>
-                        <button type="button" class="scripts-btn ghost script-guide-btn" data-script-slug="copy-data-migrate">Guide</button>
-                    </label>
+                <div class="scripts-store">
+                    <div id="scripts-list" class="scripts-list">
+                        <button type="button" class="script-row" id="script-docker" data-script-type="ct" data-script-slug="docker" data-script-file="docker.sh" aria-current="false">
+                            <span class="script-file">docker.sh</span>
+                            <span class="script-type-badge type-ct">CT</span>
+                        </button>
+                        <button type="button" class="script-row" id="script-ubuntu-vm" data-script-type="vm" data-script-slug="ubuntu-vm" data-script-file="ubuntu-vm.sh" aria-current="false">
+                            <span class="script-file">ubuntu-vm.sh</span>
+                            <span class="script-type-badge type-vm">VM</span>
+                        </button>
+                        <button type="button" class="script-row" id="script-alpine-adguard" data-script-type="alpine" data-script-slug="alpine-adguard" data-script-file="alpine-adguard.sh" aria-current="false">
+                            <span class="script-file">alpine-adguard.sh</span>
+                            <span class="script-type-badge type-alpine">ALPINE</span>
+                        </button>
+                        <button type="button" class="script-row" id="script-usb-mount-helper" data-script-type="tools" data-script-slug="usb-mount-helper" data-script-file="usb-mount-helper.sh" aria-current="false">
+                            <span class="script-file">usb-mount-helper.sh</span>
+                            <span class="script-type-badge type-tools">TOOLS</span>
+                        </button>
+                        <button type="button" class="script-row" id="script-pve-kernel-cleanup" data-script-type="tools" data-script-slug="pve-kernel-cleanup" data-script-file="pve-kernel-cleanup.sh" aria-current="false">
+                            <span class="script-file">pve-kernel-cleanup.sh</span>
+                            <span class="script-type-badge type-tools">TOOLS</span>
+                        </button>
+                        <button type="button" class="script-row" id="script-copy-data-migrate" data-script-type="tools" data-script-slug="copy-data-migrate" data-script-file="copy-data-migrate.sh" aria-current="false">
+                            <span class="script-file">copy-data-migrate.sh</span>
+                            <span class="script-type-badge type-tools">TOOLS</span>
+                        </button>
+                    </div>
+                    <div id="scripts-stage" class="scripts-stage">
+                        <p>No script selected. Assisted Install stays locked.</p>
+                    </div>
                 </div>
                 <div class="scripts-footer">
-                    <button id="scripts-install-btn" class="scripts-btn primary">Copy + auto-paste + open shell</button>
+                    <button id="scripts-install-btn" class="scripts-btn primary" disabled>Assisted Install</button>
                     <div id="scripts-feedback" class="scripts-feedback"></div>
                 </div>
             </div>
         </section>
-
-        <div id="scripts-guide-modal" class="scripts-guide-modal hidden">
-            <div class="scripts-guide-modal-content">
-                <div class="scripts-guide-modal-header">
-                    <h3 id="scripts-guide-title">Script Guide</h3>
-                    <button id="scripts-guide-close" class="scripts-btn ghost">Close</button>
-                </div>
-                <div id="scripts-guide-body" class="scripts-guide-body"></div>
-                <div class="scripts-guide-modal-footer">
-                    <button id="scripts-guide-open-page" class="scripts-btn ghost">Open full page</button>
-                </div>
-            </div>
-        </div>
 
         <div id="header-alerts">
             <div id="no-auth" class="header-alert hidden">
@@ -636,15 +580,10 @@
         const scriptsRows = Array.from(document.querySelectorAll('#scripts-list .script-row'));
         const scriptsInstallBtn = document.getElementById('scripts-install-btn');
         const scriptsFeedback = document.getElementById('scripts-feedback');
-        const scriptCheckboxes = Array.from(document.querySelectorAll('.mock-script-checkbox'));
-        const guideButtons = Array.from(document.querySelectorAll('.script-guide-btn'));
-        const guideModal = document.getElementById('scripts-guide-modal');
-        const guideTitle = document.getElementById('scripts-guide-title');
-        const guideBody = document.getElementById('scripts-guide-body');
-        const guideClose = document.getElementById('scripts-guide-close');
-        const guideOpenPage = document.getElementById('scripts-guide-open-page');
+        const scriptsStage = document.getElementById('scripts-stage');
         let selectedScriptType = 'all';
-        let guideUrl = '';
+        let selectedScriptSlug = '';
+        let credentialsRevealed = false;
 
         const applyScriptFilters = () => {
             const query = scriptsSearchInput.value.toLowerCase().trim();
@@ -655,6 +594,10 @@
                 const textMatch = !query || text.includes(query);
                 row.classList.toggle('hidden', !(typeMatch && textMatch));
             });
+            const selectedRow = scriptsRows.find((row) => row.dataset.scriptSlug === selectedScriptSlug);
+            if (selectedScriptSlug && (!selectedRow || selectedRow.classList.contains('hidden'))) {
+                clearMockSelection();
+            }
         };
 
         const updateScriptsSearchClearState = () => {
@@ -727,19 +670,61 @@
             applyScriptFilters();
         });
 
-        scriptCheckboxes.forEach((checkbox) => {
-            checkbox.addEventListener('change', () => {
-                if (checkbox.checked) {
-                    scriptCheckboxes.forEach((other) => {
-                        if (other !== checkbox) other.checked = false;
-                    });
-                }
+        const clearMockSelection = () => {
+            selectedScriptSlug = '';
+            credentialsRevealed = false;
+            scriptsRows.forEach((row) => row.setAttribute('aria-current', 'false'));
+            scriptsInstallBtn.disabled = true;
+            scriptsStage.innerHTML = '<p>No script selected. Assisted Install stays locked.</p>';
+        };
+
+        const escapeMockHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[character]);
+
+        const renderMockStage = () => {
+            const row = scriptsRows.find((entry) => entry.dataset.scriptSlug === selectedScriptSlug);
+            const guide = row ? mockGuides[row.dataset.scriptSlug] : null;
+            if (!row || !guide) {
+                clearMockSelection();
+                return;
+            }
+            scriptsRows.forEach((entry) => entry.setAttribute('aria-current', entry === row ? 'true' : 'false'));
+            scriptsInstallBtn.disabled = false;
+            const method = guide.methods?.[0] || {};
+            const category = guide.details?.category ? ` · ${escapeMockHtml(guide.details.category)}` : '';
+            scriptsStage.innerHTML = `
+                <div class="scripts-stage-head">
+                    <strong>${escapeMockHtml(guide.title)}</strong>
+                    <button type="button" id="scripts-stage-close" class="scripts-btn ghost">Close</button>
+                </div>
+                <p>${escapeMockHtml(row.dataset.scriptFile)} · ${escapeMockHtml(row.querySelector('.script-type-badge')?.textContent || '')}${category}</p>
+                <p>${escapeMockHtml(guide.about)}</p>
+                <p>OS ${escapeMockHtml(method.os || '')} · CPU ${escapeMockHtml(method.cpu || '')} · RAM ${escapeMockHtml(method.ram || '')} · Disk ${escapeMockHtml(method.hdd || '')}</p>
+                <p>Start credentials admin / <strong id="scripts-credentials-value">${credentialsRevealed ? 'mock-secret' : '••••••••'}</strong> <button type="button" id="scripts-credentials-reveal" class="scripts-btn ghost">${credentialsRevealed ? 'Hide' : 'Reveal'}</button></p>
+                <p>${escapeMockHtml(guide.install)}</p>
+            `;
+            scriptsStage.querySelector('#scripts-stage-close')?.addEventListener('click', clearMockSelection);
+            scriptsStage.querySelector('#scripts-credentials-reveal')?.addEventListener('click', () => {
+                credentialsRevealed = !credentialsRevealed;
+                renderMockStage();
+            });
+        };
+
+        scriptsRows.forEach((row) => {
+            row.addEventListener('click', () => {
+                selectedScriptSlug = row.dataset.scriptSlug || '';
+                credentialsRevealed = false;
+                renderMockStage();
             });
         });
 
         scriptsInstallBtn.addEventListener('click', () => {
-            const selected = scriptCheckboxes.filter(cb => cb.checked).length;
-            scriptsFeedback.textContent = selected ? 'Commands copied and auto-pasted into shell.' : 'Please select at least one script.';
+            scriptsFeedback.textContent = selectedScriptSlug ? 'Commands copied and auto-pasted into shell.' : 'Please select at least one script.';
         });
 
         const mockGuides = {
@@ -835,62 +820,6 @@
                 ]
             }
         };
-
-        guideButtons.forEach((button) => {
-            button.addEventListener('click', (event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                const slug = button.dataset.scriptSlug;
-                const guide = mockGuides[slug];
-                if (!guide) return;
-                const detailsEntries = Object.entries(guide.details || {});
-                const detailLabel = (key) => {
-                    const labels = {
-                        version: 'Version',
-                        category: 'Category',
-                        website: 'Website',
-                        docs: 'Docs',
-                        config: 'Config',
-                        port: 'Port',
-                        runsIn: 'Runs in',
-                        updated: 'Updated'
-                    };
-                    return labels[key] || key;
-                };
-                const detailsHtml = detailsEntries.length
-                    ? `<section class="scripts-guide-section"><h4>Details</h4><ul class="guide-details-list">${detailsEntries.map(([key, value]) => `<li class="guide-details-item"><span>${detailLabel(key)}</span><strong>${value}</strong></li>`).join('')}</ul></section>`
-                    : '';
-                const methods = Array.isArray(guide.methods) ? guide.methods : [];
-                const methodsHtml = methods.length
-                    ? `<section class="scripts-guide-section"><h4>Install Methods</h4><div class="guide-methods">${methods.map((method) => `<article class="guide-method-card"><h5>${method.name}</h5><div class="guide-method-meta"><span>${method.os}</span><span>CPU ${method.cpu}</span><span>RAM ${method.ram}</span><span>HDD ${method.hdd}</span></div></article>`).join('')}</div></section>`
-                    : '';
-                guideTitle.textContent = guide.title;
-                guideBody.innerHTML = `
-                    <section class="scripts-guide-section"><h4>About</h4><p>${guide.about}</p></section>
-                    <section class="scripts-guide-section"><h4>Notes</h4><p>${guide.notes}</p></section>
-                    <section class="scripts-guide-section"><h4>Install</h4><p>${guide.install}</p></section>
-                    ${detailsHtml}
-                    ${methodsHtml}
-                `;
-                guideUrl = `https://community-scripts.org/scripts/${encodeURIComponent(slug)}`;
-                guideModal.classList.remove('hidden');
-            });
-        });
-
-        guideClose.addEventListener('click', () => {
-            guideModal.classList.add('hidden');
-        });
-
-        guideModal.addEventListener('click', (event) => {
-            if (event.target === guideModal) {
-                guideModal.classList.add('hidden');
-            }
-        });
-
-        guideOpenPage.addEventListener('click', () => {
-            if (!guideUrl) return;
-            scriptsFeedback.textContent = `Opening ${guideUrl}`;
-        });
 
         updateSearchClearState();
         updateScriptsSearchClearState();
