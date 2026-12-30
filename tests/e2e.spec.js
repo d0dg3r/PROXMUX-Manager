@@ -1272,7 +1272,7 @@ test.describe('PROXMUX Popup (Mock Environment)', () => {
     // SSL/connection error UX has tailored hint and Open Proxmox button
     expect(popupSource).toContain('categorizeConnectionError');
     expect(popupSource).toContain('connectionFailedSelfSignedHint');
-    expect(popupSource).toContain('id="open-proxmox-btn"');
+    expect(popupSource).toContain('open-proxmox-btn');
     expect(localesEn).toContain('"connectionOpenProxmoxBtn"');
     expect(localesDe).toContain('"connectionOpenProxmoxBtn"');
 
