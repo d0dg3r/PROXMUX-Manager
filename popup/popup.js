@@ -57,6 +57,7 @@ import {
     normalizeThemePreset,
     THEME_PRESET_DEFAULT
 } from '../lib/theme-preset.js';
+import { el, setSvgPath, svgIcon } from '../lib/dom-helpers.js';
 
 const LAST_BROWSER_WINDOW_ID_KEY = 'lastBrowserWindowId';
 const FAVORITES_TAB_ID = '__favorites__';
@@ -286,10 +287,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Icon represents the TARGET theme (Action)
         if (theme === 'dark') {
             // In dark theme, show Sun to switch to light
-            themeIcon.innerHTML = '<path fill="currentColor" d="M12,7c-2.76,0-5,2.24-5,5s2.24,5,5,5s5-2.24,5-5S14.76,7,12,7L12,7z M2,13l2,0c0.55,0,1-0.45,1-1s-0.45-1-1-1l-2,0 c-0.55,0-1,0.45-1,1S1.45,13,2,13z M20,13l2,0c0.55,0,1-0.45,1-1s-0.45-1-1-1l-2,0c-0.55,0-1,0.45-1,1S19.45,13,20,13z M11,2l0,2 c0,0.55,0.45,1,1,1s1-0.45,1-1l0-2c0-0.55-0.45-1-1-1S11,1.45,11,2z M11,20l0,2c0,0.55,0.45,1,1,1s1-0.45,1-1l0-2 c0-0.55-0.45-1-1-1S11,19.45,11,20z M5.99,4.58c-0.39-0.39-1.03-0.39-1.41,0c-0.39,0.39-0.39,1.03,0,1.41l1.06,1.06 c0.39,0.39,1.03,0.39,1.41,0s0.39-1.03,0-1.41L5.99,4.58z M18.36,16.95c-0.39-0.39-1.03-0.39-1.41,0c-0.39,0.39-0.39,1.03,0,1.41 l1.06,1.06c0.39,0.39,1.03,0.39,1.41,0c0.39-0.39,0.39-1.03,0-1.41L18.36,16.95z M5.99,19.42c0.39,0.39,1.03,0.39,1.41,0 c0.39-0.39,0.39-1.03,0-1.41l-1.06-1.06c-0.39-0.39-1.03-0.39-1.41,0s-0.39,1.03,0,1.41L5.99,19.42z M18.36,7.05 c0.39,0.39,1.03,0.39,1.41,0c0.39-0.39,0.39-1.03,0-1.41l-1.06-1.06c-0.39-0.39-1.03-0.39-1.41,0s-0.39,1.03,0,1.41L18.36,7.05z"/>';
+            setSvgPath(themeIcon, 'M12,7c-2.76,0-5,2.24-5,5s2.24,5,5,5s5-2.24,5-5S14.76,7,12,7L12,7z M2,13l2,0c0.55,0,1-0.45,1-1s-0.45-1-1-1l-2,0 c-0.55,0-1,0.45-1,1S1.45,13,2,13z M20,13l2,0c0.55,0,1-0.45,1-1s-0.45-1-1-1l-2,0c-0.55,0-1,0.45-1,1S19.45,13,20,13z M11,2l0,2 c0,0.55,0.45,1,1,1s1-0.45,1-1l0-2c0-0.55-0.45-1-1-1S11,1.45,11,2z M11,20l0,2c0,0.55,0.45,1,1,1s1-0.45,1-1l0-2 c0-0.55-0.45-1-1-1S11,19.45,11,20z M5.99,4.58c-0.39-0.39-1.03-0.39-1.41,0c-0.39,0.39-0.39,1.03,0,1.41l1.06,1.06 c0.39,0.39,1.03,0.39,1.41,0s0.39-1.03,0-1.41L5.99,4.58z M18.36,16.95c-0.39-0.39-1.03-0.39-1.41,0c-0.39,0.39-0.39,1.03,0,1.41 l1.06,1.06c0.39,0.39,1.03,0.39,1.41,0c0.39-0.39,0.39-1.03,0-1.41L18.36,16.95z M5.99,19.42c0.39,0.39,1.03,0.39,1.41,0 c0.39-0.39,0.39-1.03,0-1.41l-1.06-1.06c-0.39-0.39-1.03-0.39-1.41,0s-0.39,1.03,0,1.41L5.99,19.42z M18.36,7.05 c0.39,0.39,1.03,0.39,1.41,0c0.39-0.39,0.39-1.03,0-1.41l-1.06-1.06c-0.39-0.39-1.03-0.39-1.41,0s-0.39,1.03,0,1.41L18.36,7.05z');
         } else {
             // In light theme, show Moon to switch to dark
-            themeIcon.innerHTML = '<path fill="currentColor" d="M9,2c-1.05,0-2.05,0.16-3,0.46c4.06,1.27,7,5.06,7,9.54s-2.94,8.27-7,9.54C6.95,21.84,7.95,22,9,22c5.52,0,10-4.48,10-10S14.52,2,9,2z"/>';
+            setSvgPath(themeIcon, 'M9,2c-1.05,0-2.05,0.16-3,0.46c4.06,1.27,7,5.06,7,9.54s-2.94,8.27-7,9.54C6.95,21.84,7.95,22,9,22c5.52,0,10-4.48,10-10S14.52,2,9,2z');
         }
     }
 
@@ -593,7 +594,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function renderInlineDefaultSshKeySelect(selectedKeyId = '') {
         if (!inlineSshDefaultKeySelect) return;
-        inlineSshDefaultKeySelect.innerHTML = '';
+        inlineSshDefaultKeySelect.replaceChildren();
         const placeholder = document.createElement('option');
         placeholder.value = '';
         placeholder.textContent = 'None';
@@ -660,7 +661,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function renderInlineManualSshKeyCatalog(catalog = []) {
         if (!inlineSshKeyCatalogList) return;
-        inlineSshKeyCatalogList.innerHTML = '';
+        inlineSshKeyCatalogList.replaceChildren();
         normalizeSshKeyCatalog(catalog).forEach((entry) => createInlineSshKeyCatalogRow(entry));
         if (!inlineSshKeyCatalogList.childElementCount) {
             createInlineSshKeyCatalogRow({});
@@ -734,7 +735,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function renderInlineSshOverrides(overrides = {}) {
         if (!inlineSshHostOverridesList) return;
-        inlineSshHostOverridesList.innerHTML = '';
+        inlineSshHostOverridesList.replaceChildren();
         const entries = Object.entries(normalizeSshHostOverrides(overrides))
             .sort(([a], [b]) => a.localeCompare(b));
         entries.forEach(([alias, value]) => {
@@ -901,7 +902,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             clearBtn.className = 'input-clear-btn hidden';
             clearBtn.title = 'Clear field';
             clearBtn.setAttribute('aria-label', 'Clear field');
-            clearBtn.innerHTML = '<svg viewBox="0 0 24 24" width="12" height="12"><path fill="currentColor" d="M18.3,5.71L12,12L5.71,5.71L4.29,7.12L10.59,13.41L4.29,19.71L5.71,21.12L12,14.83L18.3,21.12L19.71,19.71L13.41,13.41L19.71,7.12L18.3,5.71Z"/></svg>';
+            clearBtn.replaceChildren(svgIcon('M18.3,5.71L12,12L5.71,5.71L4.29,7.12L10.59,13.41L4.29,19.71L5.71,21.12L12,14.83L18.3,21.12L19.71,19.71L13.41,13.41L19.71,7.12L18.3,5.71Z', 12));
             wrapper.appendChild(clearBtn);
             input.classList.add('has-clear-control');
 
@@ -1152,7 +1153,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     function renderInlineClusterSelect() {
         if (!inlineClusterSelect) return;
         const enabledClusters = getEnabledClusters();
-        inlineClusterSelect.innerHTML = '';
+        inlineClusterSelect.replaceChildren();
         enabledClusters.forEach((cluster) => {
             const option = document.createElement('option');
             option.value = cluster.id;
@@ -1441,9 +1442,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     inlineToggleSecretBtn.addEventListener('click', () => {
         const isPassword = inlineApiSecretInput.type === 'password';
         inlineApiSecretInput.type = isPassword ? 'text' : 'password';
-        inlineEyeIcon.innerHTML = isPassword
-            ? '<path fill="currentColor" d="M12,17.5C14.33,17.5 16.31,16.04 17.11,14H1.5L9,14H15.11C14.31,16.04 12.33,17.5 12,17.5M12,5C7,5 2.73,8.11 1,12.5C2.73,16.89 7,20 12,20C17,20 21.27,16.89 23,12.5C21.27,8.11 17,5 12,5M12,18.5C9.67,18.5 7.69,17.04 6.89,15H17.11C16.31,17.04 14.33,18.5 12,18.5Z"/>'
-            : '<path fill="currentColor" d="M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z"/>';
+        setSvgPath(
+            inlineEyeIcon,
+            isPassword
+                ? 'M12,17.5C14.33,17.5 16.31,16.04 17.11,14H1.5L9,14H15.11C14.31,16.04 12.33,17.5 12,17.5M12,5C7,5 2.73,8.11 1,12.5C2.73,16.89 7,20 12,20C17,20 21.27,16.89 23,12.5C21.27,8.11 17,5 12,5M12,18.5C9.67,18.5 7.69,17.04 6.89,15H17.11C16.31,17.04 14.33,18.5 12,18.5Z'
+                : 'M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z'
+        );
     });
 
     inlineThemeSelect.addEventListener('change', async () => {
@@ -2050,7 +2054,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         syncDisplaySettingsCheckboxes();
         applyDisplaySettings();
-        resourceList.innerHTML = '';
+        resourceList.replaceChildren();
         searchContainer?.classList.add('hidden');
         scriptsPanel?.classList.add('hidden');
         clusterTabs?.classList.add('hidden');
@@ -2182,7 +2186,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }))
             .sort((a, b) => `${a.clusterName} ${a.node}`.localeCompare(`${b.clusterName} ${b.node}`));
 
-        scriptsNodeSelect.innerHTML = '';
+        scriptsNodeSelect.replaceChildren();
         const autoOption = document.createElement('option');
         autoOption.value = '';
         autoOption.textContent = chrome.i18n.getMessage('scriptsNodeAuto') || 'Auto node';
@@ -2278,8 +2282,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function renderGuideSection(title, content) {
-        if (!content) return '';
-        return `<section class="scripts-guide-section"><h4>${escapeHtml(title)}</h4><p>${escapeHtml(content)}</p></section>`;
+        if (!content) return null;
+        return el('section', { className: 'scripts-guide-section' },
+            el('h4', { text: title }),
+            el('p', { text: content })
+        );
     }
 
     function renderGuideDetailsSection(title, details) {
@@ -2294,29 +2301,36 @@ document.addEventListener('DOMContentLoaded', async () => {
             updated: 'Updated'
         };
         const entries = Object.entries(details || {}).filter(([, value]) => value);
-        if (!entries.length) return '';
-        const items = entries
-            .map(([key, value]) => {
-                const label = labelByKey[key] || key;
-                return `<li class="guide-details-item"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></li>`;
-            })
-            .join('');
-        return `<section class="scripts-guide-section"><h4>${escapeHtml(title)}</h4><ul class="guide-details-list">${items}</ul></section>`;
+        if (!entries.length) return null;
+        const items = entries.map(([key, value]) => el('li', { className: 'guide-details-item' },
+            el('span', { text: labelByKey[key] || key }),
+            el('strong', { text: value })
+        ));
+        return el('section', { className: 'scripts-guide-section' },
+            el('h4', { text: title }),
+            el('ul', { className: 'guide-details-list' }, ...items)
+        );
     }
 
     function renderGuideInstallMethodsSection(title, methods) {
         const rows = Array.isArray(methods) ? methods.filter(method => method && method.name) : [];
-        if (!rows.length) return '';
+        if (!rows.length) return null;
         const cards = rows.map(method => {
             const chips = [
-                method.os ? `<span>${escapeHtml(method.os)}</span>` : '',
-                method.cpu ? `<span>CPU ${escapeHtml(method.cpu)}</span>` : '',
-                method.ram ? `<span>RAM ${escapeHtml(method.ram)}</span>` : '',
-                method.hdd ? `<span>HDD ${escapeHtml(method.hdd)}</span>` : ''
-            ].filter(Boolean).join('');
-            return `<article class="guide-method-card"><h5>${escapeHtml(method.name)}</h5><div class="guide-method-meta">${chips}</div></article>`;
-        }).join('');
-        return `<section class="scripts-guide-section"><h4>${escapeHtml(title)}</h4><div class="guide-methods">${cards}</div></section>`;
+                method.os ? el('span', { text: method.os }) : null,
+                method.cpu ? el('span', { text: `CPU ${method.cpu}` }) : null,
+                method.ram ? el('span', { text: `RAM ${method.ram}` }) : null,
+                method.hdd ? el('span', { text: `HDD ${method.hdd}` }) : null
+            ].filter(Boolean);
+            return el('article', { className: 'guide-method-card' },
+                el('h5', { text: method.name }),
+                el('div', { className: 'guide-method-meta' }, ...chips)
+            );
+        });
+        return el('section', { className: 'scripts-guide-section' },
+            el('h4', { text: title }),
+            el('div', { className: 'guide-methods' }, ...cards)
+        );
     }
 
     function closeGuideModal() {
@@ -2332,7 +2346,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         openGuideModal();
         const fallbackTitle = script.name || script.slug || (chrome.i18n.getMessage('scriptsGuideTitleFallback') || 'Script Guide');
         scriptsGuideTitle.textContent = fallbackTitle;
-        scriptsGuideBody.innerHTML = `<p>${chrome.i18n.getMessage('scriptsGuideLoading') || 'Loading guide...'}</p>`;
+        scriptsGuideBody.replaceChildren(el('p', { text: chrome.i18n.getMessage('scriptsGuideLoading') || 'Loading guide...' }));
         const guideSlug = script.guideSlug || script.slug;
         currentGuidePageUrl = `https://community-scripts.org/scripts/${encodeURIComponent(guideSlug)}`;
         scriptsGuideOpenPage.disabled = false;
@@ -2349,12 +2363,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                 renderGuideInstallMethodsSection(chrome.i18n.getMessage('scriptsGuideInstallMethodsLabel') || 'Install Methods', guide.installMethods)
             ].filter(Boolean);
             if (!parts.length) {
-                scriptsGuideBody.innerHTML = `<p>${chrome.i18n.getMessage('scriptsGuideFailed') || 'Guide content is currently unavailable. You can open the full page.'}</p>`;
+                scriptsGuideBody.replaceChildren(el('p', { text: chrome.i18n.getMessage('scriptsGuideFailed') || 'Guide content is currently unavailable. You can open the full page.' }));
             } else {
-                scriptsGuideBody.innerHTML = parts.join('');
+                scriptsGuideBody.replaceChildren(...parts);
             }
         } catch (_error) {
-            scriptsGuideBody.innerHTML = `<p>${chrome.i18n.getMessage('scriptsGuideFailed') || 'Guide content is currently unavailable. You can open the full page.'}</p>`;
+            scriptsGuideBody.replaceChildren(el('p', { text: chrome.i18n.getMessage('scriptsGuideFailed') || 'Guide content is currently unavailable. You can open the full page.' }));
         }
     }
 
@@ -2429,34 +2443,82 @@ document.addEventListener('DOMContentLoaded', async () => {
         const badges = missing ? [] : (page.badges || []);
         const resources = missing ? [] : (page.resources || []);
         const screenshots = missing ? [] : (page.screenshots || []);
-        const resourceHtml = resources.map((entry) => {
+        const resourceNodes = resources.map((entry) => {
             const bits = [
                 entry.os ? `${chrome.i18n.getMessage('scriptsStageOs') || 'OS'} ${entry.os}` : '',
                 entry.cpu ? `${chrome.i18n.getMessage('scriptsStageCpu') || 'CPU'} ${entry.cpu}` : '',
                 entry.ram ? `${chrome.i18n.getMessage('scriptsStageRam') || 'RAM'} ${entry.ram}` : '',
                 entry.disk ? `${chrome.i18n.getMessage('scriptsStageDisk') || 'Disk'} ${entry.disk}` : ''
             ].filter(Boolean);
-            return bits.length ? `<p class="scripts-stage-meta">${escapeHtml(bits.join(' · '))}</p>` : '';
-        }).join('');
-        scriptsStage.innerHTML = `
-            <div class="scripts-stage-head">
-                <strong>${escapeHtml(title)}</strong>
-                <button type="button" id="scripts-stage-close" class="scripts-btn ghost">${chrome.i18n.getMessage('scriptsStageClose') || 'Close'}</button>
-            </div>
-            <p class="scripts-stage-meta">${escapeHtml(script.scriptPath || fileName)} · ${escapeHtml(scriptRailType(script))}${!missing && page.category ? ` · ${escapeHtml(page.category)}` : ''}</p>
-            ${badges.length ? `<div class="scripts-stage-badges">${badges.map((badge) => `<span>${escapeHtml(badge)}</span>`).join('')}</div>` : ''}
-            ${missing ? `<p class="scripts-stage-missing">${chrome.i18n.getMessage('scriptsStageMissing') || 'Details are missing. The tree entry stays, and the command comes from the tree.'}</p>` : ''}
-            ${!missing && (page.logoUrl || page.about) ? `<div class="scripts-stage-about">${page.logoUrl ? `<img class="scripts-stage-logo" src="${escapeHtml(page.logoUrl)}" alt="">` : ''}${page.about ? `<p>${escapeHtml(page.about)}</p>` : ''}</div>` : ''}
-            ${screenshots.length ? `<div class="scripts-stage-shots">${screenshots.map((url) => `<img src="${escapeHtml(url)}" alt="">`).join('')}</div>` : ''}
-            ${!missing && page.architecture ? `<p class="scripts-stage-meta">${escapeHtml(chrome.i18n.getMessage('scriptsStageArch') || 'Architecture')} ${escapeHtml(page.architecture)}</p>` : ''}
-            ${resourceHtml}
-            ${!missing && page.website ? `<p class="scripts-stage-meta">${escapeHtml(chrome.i18n.getMessage('scriptsStageWebsite') || 'Website')} ${escapeHtml(page.website)}</p>` : ''}
-            ${!missing && page.updateNote ? `<p class="scripts-stage-meta">${escapeHtml(page.updateNote)}</p>` : ''}
-            ${!missing && (credentials.user || credentials.password) ? `<div class="scripts-stage-secret"><span>${escapeHtml(chrome.i18n.getMessage('scriptsStageCredentials') || 'Start credentials')} ${escapeHtml(credentials.user || '')}${credentials.password ? ' / ' : ''}</span>${credentials.password ? `<strong id="scripts-credentials-value">${escapeHtml(secretText)}</strong> <button type="button" id="scripts-credentials-reveal" class="scripts-btn ghost">${scriptStageRevealed ? (chrome.i18n.getMessage('scriptsStageHide') || 'Hide') : (chrome.i18n.getMessage('scriptsStageReveal') || 'Reveal')}</button>` : ''}</div>` : ''}
-            ${!missing && !credentials.user && !credentials.password ? `<p class="scripts-stage-meta">${escapeHtml(chrome.i18n.getMessage('scriptsStageNoCredentials') || 'No start credentials on the page.')}</p>` : ''}
-            ${script.installUrl ? `<p class="scripts-stage-meta">${escapeHtml(script.installUrl)}</p>` : ''}
-            ${command ? `<code class="scripts-stage-command">${escapeHtml(command)}</code>` : ''}
-        `;
+            return bits.length ? el('p', { className: 'scripts-stage-meta', text: bits.join(' · ') }) : null;
+        }).filter(Boolean);
+
+        const stageChildren = [
+            el('div', { className: 'scripts-stage-head' },
+                el('strong', { text: title }),
+                el('button', { type: 'button', id: 'scripts-stage-close', className: 'scripts-btn ghost', text: chrome.i18n.getMessage('scriptsStageClose') || 'Close' })
+            ),
+            el('p', {
+                className: 'scripts-stage-meta',
+                text: `${script.scriptPath || fileName} · ${scriptRailType(script)}${!missing && page.category ? ` · ${page.category}` : ''}`
+            })
+        ];
+        if (badges.length) {
+            stageChildren.push(el('div', { className: 'scripts-stage-badges' }, ...badges.map((badge) => el('span', { text: badge }))));
+        }
+        if (missing) {
+            stageChildren.push(el('p', {
+                className: 'scripts-stage-missing',
+                text: chrome.i18n.getMessage('scriptsStageMissing') || 'Details are missing. The tree entry stays, and the command comes from the tree.'
+            }));
+        }
+        if (!missing && (page.logoUrl || page.about)) {
+            stageChildren.push(el('div', { className: 'scripts-stage-about' },
+                page.logoUrl ? el('img', { className: 'scripts-stage-logo', src: page.logoUrl, alt: '' }) : null,
+                page.about ? el('p', { text: page.about }) : null
+            ));
+        }
+        if (screenshots.length) {
+            stageChildren.push(el('div', { className: 'scripts-stage-shots' }, ...screenshots.map((url) => el('img', { src: url, alt: '' }))));
+        }
+        if (!missing && page.architecture) {
+            stageChildren.push(el('p', { className: 'scripts-stage-meta', text: `${chrome.i18n.getMessage('scriptsStageArch') || 'Architecture'} ${page.architecture}` }));
+        }
+        stageChildren.push(...resourceNodes);
+        if (!missing && page.website) {
+            stageChildren.push(el('p', { className: 'scripts-stage-meta', text: `${chrome.i18n.getMessage('scriptsStageWebsite') || 'Website'} ${page.website}` }));
+        }
+        if (!missing && page.updateNote) {
+            stageChildren.push(el('p', { className: 'scripts-stage-meta', text: page.updateNote }));
+        }
+        if (!missing && (credentials.user || credentials.password)) {
+            const secretRow = el('div', { className: 'scripts-stage-secret' },
+                el('span', { text: `${chrome.i18n.getMessage('scriptsStageCredentials') || 'Start credentials'} ${credentials.user || ''}${credentials.password ? ' / ' : ''}` })
+            );
+            if (credentials.password) {
+                secretRow.appendChild(el('strong', { id: 'scripts-credentials-value', text: secretText }));
+                secretRow.appendChild(document.createTextNode(' '));
+                secretRow.appendChild(el('button', {
+                    type: 'button',
+                    id: 'scripts-credentials-reveal',
+                    className: 'scripts-btn ghost',
+                    text: scriptStageRevealed
+                        ? (chrome.i18n.getMessage('scriptsStageHide') || 'Hide')
+                        : (chrome.i18n.getMessage('scriptsStageReveal') || 'Reveal')
+                }));
+            }
+            stageChildren.push(secretRow);
+        }
+        if (!missing && !credentials.user && !credentials.password) {
+            stageChildren.push(el('p', { className: 'scripts-stage-meta', text: chrome.i18n.getMessage('scriptsStageNoCredentials') || 'No start credentials on the page.' }));
+        }
+        if (script.installUrl) {
+            stageChildren.push(el('p', { className: 'scripts-stage-meta', text: script.installUrl }));
+        }
+        if (command) {
+            stageChildren.push(el('code', { className: 'scripts-stage-command', text: command }));
+        }
+        scriptsStage.replaceChildren(...stageChildren);
         bindScriptStageChrome();
     }
 
@@ -2466,7 +2528,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         const script = scriptsCatalog.find((entry) => entry.slug === slug);
         syncScriptsInstallButton();
         if (!script) {
-            scriptsStage.innerHTML = `<p class="scripts-stage-empty">${chrome.i18n.getMessage('scriptsStageEmpty') || 'No script selected. Assisted Install stays locked.'}</p>`;
+            scriptsStage.replaceChildren(el('p', {
+                className: 'scripts-stage-empty',
+                text: chrome.i18n.getMessage('scriptsStageEmpty') || 'No script selected. Assisted Install stays locked.'
+            }));
             return;
         }
 
@@ -2484,15 +2549,18 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const token = ++scriptStageToken;
         const fileName = scriptFileName(script);
-        scriptsStage.innerHTML = `
-            <div class="scripts-stage-head">
-                <strong>${escapeHtml(fileName)}</strong>
-                <button type="button" id="scripts-stage-close" class="scripts-btn ghost">${chrome.i18n.getMessage('scriptsStageClose') || 'Close'}</button>
-            </div>
-            <p class="scripts-stage-meta">${escapeHtml(script.scriptPath || '')} · ${escapeHtml(scriptRailType(script))}</p>
-            <p>${chrome.i18n.getMessage('scriptsStageLoading') || 'Loading page...'}</p>
-            ${command ? `<code class="scripts-stage-command">${escapeHtml(command)}</code>` : ''}
-        `;
+        const loadingNodes = [
+            el('div', { className: 'scripts-stage-head' },
+                el('strong', { text: fileName }),
+                el('button', { type: 'button', id: 'scripts-stage-close', className: 'scripts-btn ghost', text: chrome.i18n.getMessage('scriptsStageClose') || 'Close' })
+            ),
+            el('p', { className: 'scripts-stage-meta', text: `${script.scriptPath || ''} · ${scriptRailType(script)}` }),
+            el('p', { text: chrome.i18n.getMessage('scriptsStageLoading') || 'Loading page...' })
+        ];
+        if (command) {
+            loadingNodes.push(el('code', { className: 'scripts-stage-command', text: command }));
+        }
+        scriptsStage.replaceChildren(...loadingNodes);
         bindScriptStageChrome();
 
         const page = await loadScriptStorePage(script, { ttlHours: settings.communityScriptsCacheTtlHours || 12 });
@@ -2507,7 +2575,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (selectedScriptSlugs.size && !filtered.some((script) => selectedScriptSlugs.has(script.slug))) {
             clearScriptSelection();
         }
-        scriptsList.innerHTML = '';
+        scriptsList.replaceChildren();
         if (!filtered.length) {
             const empty = document.createElement('div');
             empty.className = 'script-row';
@@ -2715,7 +2783,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     function renderClusterTabs() {
         if (!clusterTabs) return;
         const enabledClusters = getEnabledClusters();
-        clusterTabs.innerHTML = '';
+        clusterTabs.replaceChildren();
         if (!enabledClusters.length) {
             updateClusterTabsVisibility();
             return;
@@ -2725,28 +2793,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         favoritesTab.type = 'button';
         favoritesTab.className = `cluster-tab favorites-tab ${activeClusterTabId === FAVORITES_TAB_ID ? 'active' : ''}`;
         favoritesTab.dataset.clusterTab = FAVORITES_TAB_ID;
-        favoritesTab.innerHTML = `
-            <span class="cluster-tab-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="12" height="12" focusable="false">
-                    <path fill="currentColor" d="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.63L12,2L9.19,8.63L2,9.24L7.46,13.97L5.82,21L12,17.27Z"/>
-                </svg>
-            </span>
-            <span>Favorites</span>
-        `;
+        favoritesTab.append(
+            el('span', { className: 'cluster-tab-icon', attrs: { 'aria-hidden': 'true' } },
+                svgIcon('M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.63L12,2L9.19,8.63L2,9.24L7.46,13.97L5.82,21L12,17.27Z', 12, { focusable: 'false' })
+            ),
+            el('span', { text: 'Favorites' })
+        );
         clusterTabs.appendChild(favoritesTab);
 
         const allTab = document.createElement('button');
         allTab.type = 'button';
         allTab.className = `cluster-tab ${activeClusterTabId === ALL_CLUSTERS_TAB_ID ? 'active' : ''} all-clusters`;
         allTab.dataset.clusterTab = ALL_CLUSTERS_TAB_ID;
-        allTab.innerHTML = `
-            <span class="cluster-tab-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="12" height="12" focusable="false">
-                    <path fill="currentColor" d="M12,2L2,7L12,12L22,7L12,2M2,17L12,22L22,17V12L12,17L2,12V17Z"/>
-                </svg>
-            </span>
-            <span>All Clusters</span>
-        `;
+        allTab.append(
+            el('span', { className: 'cluster-tab-icon', attrs: { 'aria-hidden': 'true' } },
+                svgIcon('M12,2L2,7L12,12L22,7L12,2M2,17L12,22L22,17V12L12,17L2,12V17Z', 12, { focusable: 'false' })
+            ),
+            el('span', { text: 'All Clusters' })
+        );
         clusterTabs.appendChild(allTab);
 
         const multiTab = activeClusterTabId === ALL_CLUSTERS_TAB_ID || activeClusterTabId === FAVORITES_TAB_ID;
@@ -3076,7 +3140,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function resetLoadingOverlayContent() {
         const connecting = chrome.i18n.getMessage('connecting') || 'Connecting to Proxmox...';
-        loadingOverlay.innerHTML = `<div class="spinner"></div><p>${escapeHtml(connecting)}</p>`;
+        loadingOverlay.replaceChildren(
+            el('div', { className: 'spinner' }),
+            el('p', { text: connecting })
+        );
     }
 
     function dismissLoadingErrorOverlayIfPresent() {
@@ -3094,14 +3161,17 @@ document.addEventListener('DOMContentLoaded', async () => {
             clusterFetchBanner.textContent = '';
             return;
         }
-        const label = escapeHtml(chrome.i18n.getMessage('clusterPartialLoadWarning') || 'Some clusters could not be refreshed:');
-        const parts = [];
+        const label = chrome.i18n.getMessage('clusterPartialLoadWarning') || 'Some clusters could not be refreshed:';
+        const bannerNodes = [el('span', { className: 'cluster-fetch-banner-label', text: label })];
+        let isFirst = true;
         clusterLoadErrors.forEach((entry, id) => {
-            const name = escapeHtml(clusters[id]?.name || id);
-            const msg = escapeHtml(entry?.message || '');
-            parts.push(`<strong>${name}</strong> — ${msg}`);
+            const name = clusters[id]?.name || id;
+            const msg = entry?.message || '';
+            if (!isFirst) bannerNodes.push(' ');
+            isFirst = false;
+            bannerNodes.push(el('strong', { text: name }), ` — ${msg}`);
         });
-        clusterFetchBanner.innerHTML = `<span class="cluster-fetch-banner-label">${label}</span>${parts.join(' ')}`;
+        clusterFetchBanner.replaceChildren(...bannerNodes);
         clusterFetchBanner.classList.remove('hidden');
     }
 
@@ -3216,9 +3286,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     function showConnectionErrorOverlay(error) {
         loadingOverlay.dataset.loadError = '1';
         loadingOverlay.classList.remove('hidden');
-        const safeMessage = escapeHtml(error && typeof error.message === 'string' ? error.message : error);
-        const title = escapeHtml(chrome.i18n.getMessage('connectionFailed') || 'Connection Failed');
-        const retryLabel = escapeHtml(chrome.i18n.getMessage('retry') || 'Retry');
+        const safeMessage = String(error && typeof error.message === 'string' ? error.message : error);
+        const title = chrome.i18n.getMessage('connectionFailed') || 'Connection Failed';
+        const retryLabel = chrome.i18n.getMessage('retry') || 'Retry';
         const kind = categorizeConnectionError(error);
         const kindHintKey = {
             network: 'connectionFailedKindNetwork',
@@ -3228,9 +3298,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             timeout: 'connectionFailedKindTimeout',
             'https-only': 'connectionFailedKindHttpsOnly'
         }[kind] || '';
-        const kindHint = kindHintKey ? escapeHtml(chrome.i18n.getMessage(kindHintKey) || '') : '';
+        const kindHint = kindHintKey ? (chrome.i18n.getMessage(kindHintKey) || '') : '';
         const selfSignedHint = (kind === 'selfsigned' || kind === 'tls' || kind === 'network' || kind === 'unknown')
-            ? escapeHtml(chrome.i18n.getMessage('connectionFailedSelfSignedHint') || '')
+            ? (chrome.i18n.getMessage('connectionFailedSelfSignedHint') || '')
             : '';
         const proxmoxUrlForLink = (
             clusters[activeClusterTabId]?.proxmoxUrl ||
@@ -3238,19 +3308,21 @@ document.addEventListener('DOMContentLoaded', async () => {
             settings.proxmoxUrl ||
             ''
         ).replace(/\/$/, '');
-        const openLabel = escapeHtml(chrome.i18n.getMessage('connectionOpenProxmoxBtn') || 'Open Proxmox URL');
-        loadingOverlay.innerHTML = `
-            <div style="color:var(--error); padding: 20px;">
-                <p><strong>${title}</strong></p>
-                ${kindHint ? `<p style="font-size: 0.78rem; margin: 6px 0 0;">${kindHint}</p>` : ''}
-                <p style="font-size: 0.8rem; margin: 10px 0;">${safeMessage}</p>
-                ${selfSignedHint ? `<p class="connection-error-hint">${selfSignedHint}</p>` : ''}
-                <div class="connection-error-actions">
-                    <button id="retry-btn" class="action-btn">${retryLabel}</button>
-                    ${proxmoxUrlForLink ? `<button id="open-proxmox-btn" class="action-btn" data-url="${escapeHtml(proxmoxUrlForLink)}">${openLabel}</button>` : ''}
-                </div>
-            </div>
-        `;
+        const openLabel = chrome.i18n.getMessage('connectionOpenProxmoxBtn') || 'Open Proxmox URL';
+        const actionsDiv = el('div', { className: 'connection-error-actions' },
+            el('button', { id: 'retry-btn', className: 'action-btn', text: retryLabel }),
+            proxmoxUrlForLink
+                ? el('button', { id: 'open-proxmox-btn', className: 'action-btn', dataset: { url: proxmoxUrlForLink }, text: openLabel })
+                : null
+        );
+        const errWrap = el('div', { style: { color: 'var(--error)', padding: '20px' } },
+            el('p', null, el('strong', { text: title })),
+            kindHint ? el('p', { style: { fontSize: '0.78rem', margin: '6px 0 0' }, text: kindHint }) : null,
+            el('p', { style: { fontSize: '0.8rem', margin: '10px 0' }, text: safeMessage }),
+            selfSignedHint ? el('p', { className: 'connection-error-hint', text: selfSignedHint }) : null,
+            actionsDiv
+        );
+        loadingOverlay.replaceChildren(errWrap);
         const retryBtn = document.getElementById('retry-btn');
         if (retryBtn) {
             retryBtn.addEventListener('click', () => {
@@ -3423,7 +3495,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderTagFilters(allResources);
 
     async function renderResources(resources) {
-        resourceList.innerHTML = '';
+        resourceList.replaceChildren();
         clearAllPendingPowerConfirmations();
         renderClusterDashboard();
         renderBackupJobsPanel();
@@ -3685,45 +3757,30 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 const disksContainer = item.querySelector('#disks-container');
                 if (disksContainer) {
-                    disksContainer.innerHTML = '';
+                    const diskIconPath = 'M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M12,4A1,1 0 0,0 11,5A1,1 0 0,0 12,6A1,1 0 0,0 13,5A1,1 0 0,0 12,4M18,20V4H6V20H18M12,18A3,3 0 0,1 9,15A3,3 0 0,1 12,12A3,3 0 0,1 15,15A3,3 0 0,1 12,18M12,14A1,1 0 0,0 11,15A1,1 0 0,0 12,16A1,1 0 0,0 13,15A1,1 0 0,0 12,14Z';
+                    const buildDiskStatRow = (labelText, percVal, isVM, valueText) => el('div', { className: 'stat-row' },
+                        el('span', { className: 'stat-label' },
+                            svgIcon(diskIconPath, 14, { class: 'stat-icon' }),
+                            ` ${labelText}`
+                        ),
+                        el('div', { className: 'progress-container' },
+                            el('div', { className: `progress-bar disk-bar ${isVM ? 'allocated' : ''}`.trim(), style: { width: `${percVal}%` } })
+                        ),
+                        el('span', { className: 'stat-value', text: valueText })
+                    );
+                    disksContainer.replaceChildren();
                     if (details.disks && details.disks.length > 0) {
                         details.disks.forEach(disk => {
-                            const diskRow = document.createElement('div');
-                            diskRow.className = 'stat-row';
                             const isVM = res.type === 'qemu';
                             const perc = isVM ? 100 : ((disk.used !== null) ? (disk.used / disk.max * 100).toFixed(1) : 0);
                             const usedText = (disk.used !== null && !isVM) ? `${formatBytes(disk.used)} / ` : '';
-
-                            diskRow.innerHTML = `
-                                <span class="stat-label">
-                                    <svg class="stat-icon" viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M12,4A1,1 0 0,0 11,5A1,1 0 0,0 12,6A1,1 0 0,0 13,5A1,1 0 0,0 12,4M18,20V4H6V20H18M12,18A3,3 0 0,1 9,15A3,3 0 0,1 12,12A3,3 0 0,1 15,15A3,3 0 0,1 12,18M12,14A1,1 0 0,0 11,15A1,1 0 0,0 12,16A1,1 0 0,0 13,15A1,1 0 0,0 12,14Z"/></svg>
-                                    ${disk.name}
-                                </span>
-                                <div class="progress-container">
-                                    <div class="progress-bar disk-bar ${isVM ? 'allocated' : ''}" style="width: ${perc}%"></div>
-                                </div>
-                                <span class="stat-value">${usedText}${formatBytes(disk.max)}</span>
-                            `;
-                            disksContainer.appendChild(diskRow);
+                            disksContainer.appendChild(buildDiskStatRow(disk.name, perc, isVM, `${usedText}${formatBytes(disk.max)}`));
                         });
                     } else if (res.maxdisk) {
-                        const diskRow = document.createElement('div');
-                        diskRow.className = 'stat-row';
                         const isVM = res.type === 'qemu';
                         const diskPerc = isVM ? 100 : (res.disk / res.maxdisk * 100).toFixed(1);
                         const usedText = !isVM ? `${formatBytes(res.disk)} / ` : '';
-
-                        diskRow.innerHTML = `
-                            <span class="stat-label">
-                                <svg class="stat-icon" viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M12,4A1,1 0 0,0 11,5A1,1 0 0,0 12,6A1,1 0 0,0 13,5A1,1 0 0,0 12,4M18,20V4H6V20H18M12,18A3,3 0 0,1 9,15A3,3 0 0,1 12,12A3,3 0 0,1 15,15A3,3 0 0,1 12,18M12,14A1,1 0 0,0 11,15A1,1 0 0,0 12,16A1,1 0 0,0 13,15A1,1 0 0,0 12,14Z"/></svg>
-                                DISK
-                            </span>
-                            <div class="progress-container">
-                                <div class="progress-bar disk-bar ${isVM ? 'allocated' : ''}" style="width: ${diskPerc}%"></div>
-                            </div>
-                            <span class="stat-value">${usedText}${formatBytes(res.maxdisk)}</span>
-                        `;
-                        disksContainer.appendChild(diskRow);
+                        disksContainer.appendChild(buildDiskStatRow('DISK', diskPerc, isVM, `${usedText}${formatBytes(res.maxdisk)}`));
                     }
                 }
             };
@@ -3775,7 +3832,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             const tagsContainer = item.querySelector('.user-tags');
             if (res.tags) {
-                tagsContainer.innerHTML = '';
+                tagsContainer.replaceChildren();
                 tagsContainer.classList.remove('hidden');
                 // Proxmox tags are semicolon-separated
                 res.tags.split(';').forEach(tag => {
@@ -4538,7 +4595,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        tagFiltersContainer.innerHTML = '';
+        tagFiltersContainer.replaceChildren();
         tagFiltersContainer.classList.remove('hidden');
         tagFiltersSection?.classList.remove('hidden');
 
@@ -4848,17 +4905,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function renderGroupHeader(info) {
-        const header = document.createElement('div');
-        header.className = 'group-header';
         const labelText = chrome.i18n.getMessage('groupNodeHeader') || 'Node';
         const countText = `${info.count} guest${info.count === 1 ? '' : 's'}`;
         const clusterPart = info.clusterName ? ` · ${info.clusterName}` : '';
-        header.innerHTML = `
-            <span>${escapeHtml(labelText)}</span>
-            <span class="group-header-name">${escapeHtml(info.nodeName)}</span>
-            <span class="group-header-count">${escapeHtml(countText + clusterPart)}</span>
-        `;
-        return header;
+        return el('div', { className: 'group-header' },
+            el('span', { text: labelText }),
+            el('span', { className: 'group-header-name', text: info.nodeName }),
+            el('span', { className: 'group-header-count', text: countText + clusterPart })
+        );
     }
 
     function computeClusterDashboardSummary(resources) {
@@ -4925,14 +4979,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!clusterDashboard) return;
         if (!showClusterDashboardEnabled || !allResources.length) {
             clusterDashboard.classList.add('hidden');
-            clusterDashboard.innerHTML = '';
+            clusterDashboard.replaceChildren();
             renderClusterTasksPanel();
             return;
         }
         const summary = computeClusterDashboardSummary(allResources);
         if (!summary.nodesTotal && !summary.guestsRunning) {
             clusterDashboard.classList.add('hidden');
-            clusterDashboard.innerHTML = '';
+            clusterDashboard.replaceChildren();
             renderClusterTasksPanel();
             return;
         }
@@ -4941,31 +4995,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         const diskLabel = chrome.i18n.getMessage('dashboardStorageLabel') || 'Storage usage';
         const nodesLabel = chrome.i18n.getMessage('dashboardNodesLabel') || 'Nodes online';
         const guestsLabel = chrome.i18n.getMessage('dashboardGuestsLabel') || 'Guests running';
-        clusterDashboard.innerHTML = `
-            <div class="cluster-dashboard-tile ${severityClass(summary.cpuPercent)}">
-                <span class="cluster-dashboard-tile-label">${escapeHtml(cpuLabel)}</span>
-                <span class="cluster-dashboard-tile-value">${summary.cpuPercent.toFixed(1)}%</span>
-                <span class="cluster-dashboard-tile-bar"><span style="width:${summary.cpuPercent}%"></span></span>
-            </div>
-            <div class="cluster-dashboard-tile ${severityClass(summary.memPercent)}">
-                <span class="cluster-dashboard-tile-label">${escapeHtml(memLabel)}</span>
-                <span class="cluster-dashboard-tile-value">${formatBytes(summary.memUsed)} / ${formatBytes(summary.memMax)}</span>
-                <span class="cluster-dashboard-tile-bar"><span style="width:${summary.memPercent}%"></span></span>
-            </div>
-            <div class="cluster-dashboard-tile ${severityClass(summary.diskPercent)}">
-                <span class="cluster-dashboard-tile-label">${escapeHtml(diskLabel)}</span>
-                <span class="cluster-dashboard-tile-value">${formatBytes(summary.diskUsed)} / ${formatBytes(summary.diskMax)}</span>
-                <span class="cluster-dashboard-tile-bar"><span style="width:${summary.diskPercent}%"></span></span>
-            </div>
-            <div class="cluster-dashboard-tile">
-                <span class="cluster-dashboard-tile-label">${escapeHtml(nodesLabel)}</span>
-                <span class="cluster-dashboard-tile-value">${summary.nodesOnline} / ${summary.nodesTotal}</span>
-            </div>
-            <div class="cluster-dashboard-tile">
-                <span class="cluster-dashboard-tile-label">${escapeHtml(guestsLabel)}</span>
-                <span class="cluster-dashboard-tile-value">${summary.guestsRunning}</span>
-            </div>
-        `;
+        const buildTile = (label, value, pct = null) => {
+            const sev = pct !== null ? severityClass(pct) : '';
+            return el('div', { className: `cluster-dashboard-tile ${sev}`.trim() },
+                el('span', { className: 'cluster-dashboard-tile-label', text: label }),
+                el('span', { className: 'cluster-dashboard-tile-value', text: value }),
+                pct !== null
+                    ? el('span', { className: 'cluster-dashboard-tile-bar' }, el('span', { style: { width: `${pct}%` } }))
+                    : null
+            );
+        };
+        clusterDashboard.replaceChildren(
+            buildTile(cpuLabel, `${summary.cpuPercent.toFixed(1)}%`, summary.cpuPercent),
+            buildTile(memLabel, `${formatBytes(summary.memUsed)} / ${formatBytes(summary.memMax)}`, summary.memPercent),
+            buildTile(diskLabel, `${formatBytes(summary.diskUsed)} / ${formatBytes(summary.diskMax)}`, summary.diskPercent),
+            buildTile(nodesLabel, `${summary.nodesOnline} / ${summary.nodesTotal}`),
+            buildTile(guestsLabel, `${summary.guestsRunning}`)
+        );
         clusterDashboard.classList.remove('hidden');
         renderClusterTasksPanel();
     }
@@ -5039,7 +5085,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!clusterTasksPanel || !clusterTasksList) return;
         if (!hasConfiguredCluster()) {
             clusterTasksPanel.classList.add('hidden');
-            clusterTasksList.innerHTML = '';
+            clusterTasksList.replaceChildren();
             if (clusterTasksCluster) clusterTasksCluster.textContent = '';
             if (clusterTasksCount) clusterTasksCount.textContent = '';
             return;
@@ -5047,7 +5093,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const targets = taskClusterTargets().filter((entry) => entry.api);
         if (!targets.length) {
             clusterTasksPanel.classList.add('hidden');
-            clusterTasksList.innerHTML = '';
+            clusterTasksList.replaceChildren();
             if (clusterTasksCount) clusterTasksCount.textContent = '';
             return;
         }
@@ -5065,7 +5111,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     collected.push({ task, clusterName: entry.cluster.name });
                 });
             }
-            clusterTasksList.innerHTML = '';
+            clusterTasksList.replaceChildren();
             if (clusterTasksCount) clusterTasksCount.textContent = String(Math.min(collected.length, 12));
             if (!collected.length) {
                 clusterTasksList.textContent = chrome.i18n.getMessage('tasksEmpty') || 'No recent tasks.';
@@ -5103,7 +5149,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 clusterTasksList.appendChild(row);
             });
         } catch (error) {
-            clusterTasksList.innerHTML = '';
+            clusterTasksList.replaceChildren();
             if (clusterTasksCount) clusterTasksCount.textContent = '';
             const failed = chrome.i18n.getMessage('tasksLoadFailed') || 'Could not load cluster tasks.';
             const raw = error && error.message ? String(error.message) : '';
@@ -5134,7 +5180,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!backupJobsPanel || !backupJobsList) return;
         if (!hasConfiguredCluster()) {
             backupJobsPanel.classList.add('hidden');
-            backupJobsList.innerHTML = '';
+            backupJobsList.replaceChildren();
             backupJobsCache = [];
             if (backupJobsCount) backupJobsCount.textContent = '';
             return;
@@ -5142,7 +5188,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const targets = taskClusterTargets().filter((entry) => entry.api?.getBackupJobs);
         if (!targets.length) {
             backupJobsPanel.classList.add('hidden');
-            backupJobsList.innerHTML = '';
+            backupJobsList.replaceChildren();
             backupJobsCache = [];
             if (backupJobsCount) backupJobsCount.textContent = '';
             return;
@@ -5157,7 +5203,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
             }
             backupJobsCache = rows;
-            backupJobsList.innerHTML = '';
+            backupJobsList.replaceChildren();
             if (backupJobsCount) backupJobsCount.textContent = String(rows.length);
             if (!rows.length) {
                 backupJobsList.textContent = chrome.i18n.getMessage('backupJobsEmpty') || 'No backup jobs.';
@@ -5190,7 +5236,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
         } catch (error) {
             backupJobsCache = [];
-            backupJobsList.innerHTML = '';
+            backupJobsList.replaceChildren();
             if (backupJobsCount) backupJobsCount.textContent = '';
             backupJobsList.textContent = chrome.i18n.getMessage('backupJobsLoadFailed') || 'Could not load backup jobs.';
         }
@@ -5228,7 +5274,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         backupConfirmJobWrap.classList.toggle('hidden', plan.kind !== 'choose-job');
         backupConfirmStorageWrap.classList.toggle('hidden', plan.kind !== 'choose-storage');
         if (plan.kind === 'choose-job' && backupConfirmJob) {
-            backupConfirmJob.innerHTML = '';
+            backupConfirmJob.replaceChildren();
             plan.jobs.forEach((job) => {
                 const option = document.createElement('option');
                 option.value = job.id;
@@ -5237,7 +5283,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
         }
         if (plan.kind === 'choose-storage' && backupConfirmStorage) {
-            backupConfirmStorage.innerHTML = '';
+            backupConfirmStorage.replaceChildren();
             backupStoragesForGuest(guest).forEach((storage) => {
                 const option = document.createElement('option');
                 option.value = storage;
@@ -5306,12 +5352,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     async function renderSnapshotsList(section, listEl, res, resourceApi) {
         if (!listEl) return;
-        listEl.innerHTML = '';
+        listEl.replaceChildren();
         const loadingMessage = chrome.i18n.getMessage('snapshotsLoading') || 'Loading snapshots...';
         listEl.textContent = loadingMessage;
         try {
             const snapshots = await resourceApi.getSnapshots(res.node, res.type, res.vmid);
-            listEl.innerHTML = '';
+            listEl.replaceChildren();
             if (!Array.isArray(snapshots) || snapshots.length === 0) {
                 listEl.textContent = chrome.i18n.getMessage('snapshotsEmpty') || 'No snapshots yet.';
                 return;
@@ -5422,7 +5468,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 listEl.appendChild(row);
             });
         } catch (error) {
-            listEl.innerHTML = '';
+            listEl.replaceChildren();
             listEl.textContent = chrome.i18n.getMessage('snapshotsLoadFailed') || 'Could not load snapshots.';
             setSnapshotsFeedback(section, error.message || String(error), 'error');
         }

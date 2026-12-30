@@ -46,6 +46,7 @@ import {
     normalizeThemePreset,
     THEME_PRESET_DEFAULT
 } from '../lib/theme-preset.js';
+import { svgIcon } from '../lib/dom-helpers.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
     const proxmoxUrlInput = document.getElementById('proxmox-url');
@@ -184,7 +185,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function renderDefaultSshKeySelect(selectedKeyId = '') {
         if (!sshDefaultKeySelect) return;
-        sshDefaultKeySelect.innerHTML = '';
+        sshDefaultKeySelect.replaceChildren();
         const placeholder = document.createElement('option');
         placeholder.value = '';
         placeholder.textContent = 'None';
@@ -251,7 +252,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function renderManualSshKeyCatalog(catalog = []) {
         if (!sshKeyCatalogList) return;
-        sshKeyCatalogList.innerHTML = '';
+        sshKeyCatalogList.replaceChildren();
         normalizeSshKeyCatalog(catalog).forEach((entry) => createSshKeyCatalogRow(entry));
         if (!sshKeyCatalogList.childElementCount) {
             createSshKeyCatalogRow({});
@@ -324,7 +325,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function renderSshHostOverrides(overrides = {}) {
         if (!sshHostOverridesList) return;
-        sshHostOverridesList.innerHTML = '';
+        sshHostOverridesList.replaceChildren();
         const entries = Object.entries(normalizeSshHostOverrides(overrides))
             .sort(([a], [b]) => a.localeCompare(b));
         entries.forEach(([alias, value]) => {
@@ -425,7 +426,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             clearBtn.className = 'input-clear-btn hidden';
             clearBtn.title = 'Clear field';
             clearBtn.setAttribute('aria-label', 'Clear field');
-            clearBtn.innerHTML = '<svg viewBox="0 0 24 24" width="12" height="12"><path fill="currentColor" d="M18.3,5.71L12,12L5.71,5.71L4.29,7.12L10.59,13.41L4.29,19.71L5.71,21.12L12,14.83L18.3,21.12L19.71,19.71L13.41,13.41L19.71,7.12L18.3,5.71Z"/></svg>';
+            clearBtn.replaceChildren(svgIcon('M18.3,5.71L12,12L5.71,5.71L4.29,7.12L10.59,13.41L4.29,19.71L5.71,21.12L12,14.83L18.3,21.12L19.71,19.71L13.41,13.41L19.71,7.12L18.3,5.71Z', 12));
             wrapper.appendChild(clearBtn);
             input.classList.add('has-clear-control');
 
@@ -757,7 +758,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function renderClusterSelect() {
-        clusterSelect.innerHTML = '';
+        clusterSelect.replaceChildren();
         const options = getClusterList(clusters);
         options.forEach((cluster) => {
             const option = document.createElement('option');
@@ -1066,9 +1067,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     toggleSecretBtn.addEventListener('click', () => {
         const isPassword = apiSecretInput.type === 'password';
         apiSecretInput.type = isPassword ? 'text' : 'password';
-        toggleSecretBtn.innerHTML = isPassword 
-            ? '<svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12,17.5C14.33,17.5 16.31,16.04 17.11,14H1.5L9,14H15.11C14.31,16.04 12.33,17.5 12,17.5M12,5C7,5 2.73,8.11 1,12.5C2.73,16.89 7,20 12,20C17,20 21.27,16.89 23,12.5C21.27,8.11 17,5 12,5M12,18.5C9.67,18.5 7.69,17.04 6.89,15H17.11C16.31,17.04 14.33,18.5 12,18.5Z"/></svg>'
-            : '<svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z"/></svg>';
+        toggleSecretBtn.replaceChildren(svgIcon(
+            isPassword
+                ? 'M12,17.5C14.33,17.5 16.31,16.04 17.11,14H1.5L9,14H15.11C14.31,16.04 12.33,17.5 12,17.5M12,5C7,5 2.73,8.11 1,12.5C2.73,16.89 7,20 12,20C17,20 21.27,16.89 23,12.5C21.27,8.11 17,5 12,5M12,18.5C9.67,18.5 7.69,17.04 6.89,15H17.11C16.31,17.04 14.33,18.5 12,18.5Z'
+                : 'M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z',
+            18
+        ));
     });
 
     // Save settings

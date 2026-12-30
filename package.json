@@ -1,6 +1,6 @@
 {
   "name": "PROXMUX-Manager",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "scripts": {
     "test": "npx playwright test",
     "test:ui": "npx playwright test --ui",
