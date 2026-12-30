@@ -34,7 +34,7 @@ The listing describes:
 - Zeilenkonsole with CPU, RAM, and disk
 - Script Store with Assisted Install and no silent execution
 - Settings-Backup as the way to carry a Chrome setup into Firefox
-- Transfers to the configured Proxmox host, GitHub, community-scripts.org, and Google Fonts while the font is loaded
+- Transfers to the configured Proxmox host, GitHub, and community-scripts.org (the UI font Inter is bundled locally)
 
 The listing does not claim encrypted live tokens or that the extension contacts no third-party servers.
 

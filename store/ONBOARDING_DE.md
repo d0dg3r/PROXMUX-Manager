@@ -42,14 +42,14 @@ Siehe auch [`PRIVACY.md`](../PRIVACY.md).
 5. **`downloads` & `downloads.open`**: Schreibt und öffnet SPICE-Dateien `.vv`.
 6. **`cookies`**: Prüft das Proxmox-Login-Cookie, bevor eine Konsole öffnet.
 7. **`system.display`**: Setzt ein gemerktes Floating Window auf einen sichtbaren Bildschirm.
-8. **Host-Permissions (`https://*/*`)**: Erreicht die konfigurierten Proxmox-Hosts, GitHub für Liste und Installationsbefehl, community-scripts.org für die geöffnete Script-Seite und Google Fonts für die Schrift Outfit.
+8. **Host-Permissions (`https://*/*`)**: Erreicht die konfigurierten Proxmox-Hosts, GitHub für Liste und Installationsbefehl sowie community-scripts.org für die geöffnete Script-Seite. Die UI-Schrift (Inter) ist lokal im Paket enthalten.
 
 ### Nutzerdaten
 
 - **Datenerhebung**: Der Entwickler erhebt keine personenbezogenen Daten.
 - **Datennutzung**: API-Tokens authentifizieren nur gegenüber den Proxmox-Hosts des Nutzers.
 - **Datenspeicherung**: Tokens und Settings bleiben im lokalen Browser-Speicher. Eine Settings-Backup-Datei ist mit dem beim Export gewählten Passwort verschlüsselt.
-- **Dritte**: GitHub, community-scripts.org und Google Fonts werden wie in der Datenschutzerklärung genannt.
+- **Dritte**: GitHub und community-scripts.org werden wie in der Datenschutzerklärung genannt. Externe Font-Server werden nicht kontaktiert.
 
 ## 4. Anweisungen für Reviewer
 

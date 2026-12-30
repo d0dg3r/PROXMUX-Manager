@@ -734,6 +734,9 @@
     "tasksRecentTitle": {
         "message": "Recent cluster tasks"
     },
+    "tasksToggle": {
+        "message": "Show or hide recent cluster tasks"
+    },
     "tasksRefreshBtn": {
         "message": "Refresh tasks"
     },
@@ -800,6 +803,9 @@
     "backupJobsTitle": {
         "message": "Backup jobs"
     },
+    "backupJobsToggle": {
+        "message": "Show or hide backup jobs"
+    },
     "backupJobsEmpty": {
         "message": "No backup jobs."
     },
@@ -816,7 +822,13 @@
         "message": "Backup guest"
     },
     "backupConfirmText": {
-        "message": "Start a backup of $GUEST$?"
+        "message": "Start a backup of $GUEST$?",
+        "placeholders": {
+            "guest": {
+                "content": "$1",
+                "example": "web-01"
+            }
+        }
     },
     "backupConfirmJobLabel": {
         "message": "Backup job"
@@ -880,5 +892,26 @@
     },
     "scriptsStageNoCredentials": {
         "message": "No start credentials on the page."
+    },
+    "themePresetLabel": {
+        "message": "Visual Style"
+    },
+    "themePresetPrecision": {
+        "message": "Precision Ops"
+    },
+    "themePresetPrecisionDesc": {
+        "message": "Slate graphite · Amber & Cyan"
+    },
+    "themePresetBrass": {
+        "message": "Warm Brass"
+    },
+    "themePresetBrassDesc": {
+        "message": "Warm graphite · Brushed brass"
+    },
+    "themePresetClassic": {
+        "message": "Classic Proxmux"
+    },
+    "themePresetClassicDesc": {
+        "message": "Deep obsidian · Turquoise & Orange"
     }
 }

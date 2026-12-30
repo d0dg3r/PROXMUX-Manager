@@ -1,12 +1,12 @@
 PROXMUX Manager operates Proxmox VE clusters in the browser. The Side Panel is the default surface. The Floating Window stays available as a wide workspace beside the browser.
 
-The Zeilenkonsole shows each guest as a dense row with name, type, CPU, RAM, and disk. The Floating Window also shows ID, node, and IP. Expanding a row shows status, uptime, disks, power actions, and snapshots. Backup jobs of the active cluster are listed for viewing. A manual backup of the selected guest starts only after a confirmation that names the guest.
+The Zeilenkonsole shows each guest as a dense row with name, type, inline CPU, RAM, and disk load bars, and protocol console actions. The Floating Window also shows ID, node, and IP. Expanding a row shows status, uptime, disks, power actions, and snapshots. Backup jobs of the active cluster are listed for viewing. A manual backup of the selected guest starts only after a confirmation that names the guest.
 
 The Script Store is a detail stage. The list and the install command come from the GitHub tree of community-scripts/ProxmoxVE. Opening a script loads the matching community-scripts.org page for the detail. Assisted Install copies the command, opens the node shell, and pastes without Enter. The script is not executed by the extension.
 
-Settings, onboarding, SSH export, and Settings-Backup live on the same surfaces. Onboarding appears until a cluster with URL and token is stored. SSH export writes OpenSSH, PuTTY .reg, or CSV. Settings-Backup exports and imports the extension settings.
+Settings, onboarding, three curated visual style presets (Precision Ops, Warm Brass, Classic Proxmux — each in Dark and Light), SSH export, and Settings-Backup live on the same surfaces. Onboarding appears until a cluster with URL and token is stored. SSH export writes OpenSSH, PuTTY .reg, or CSV. Settings-Backup exports and imports the extension settings.
 
-Tokens and settings stay in local browser storage and are sent only to the configured Proxmox host. The Script Store loads the list from GitHub and the opened detail page from community-scripts.org. The interface loads the Outfit font from Google Fonts.
+Tokens and settings stay in local browser storage and are sent only to the configured Proxmox host. The Script Store loads the list from GitHub and the opened detail page from community-scripts.org. The UI font is bundled locally.
 
 Short description:
 Proxmox VE clusters in the browser: Side Panel, Floating Window, and Script Store.

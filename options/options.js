@@ -41,6 +41,11 @@ import {
     toUiScaleFactor,
     UI_SCALE_DEFAULT
 } from '../lib/ui-scale.js';
+import {
+    applyThemePresetToDocument,
+    normalizeThemePreset,
+    THEME_PRESET_DEFAULT
+} from '../lib/theme-preset.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
     const proxmoxUrlInput = document.getElementById('proxmox-url');
@@ -48,6 +53,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const apiTokenIdInput = document.getElementById('api-tokenid');
     const apiSecretInput = document.getElementById('api-secret');
     const themeSelect = document.getElementById('theme-select');
+    const themePresetButtons = Array.from(document.querySelectorAll('#theme-preset-picker [data-theme-preset-option]'));
     const uiScalePresetSelect = document.getElementById('ui-scale-preset');
     const uiScaleSlider = document.getElementById('ui-scale-slider');
     const uiScaleValue = document.getElementById('ui-scale-value');
@@ -99,6 +105,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         apiUser: 'api-admin@pve',
         apiTokenId: 'full-access',
         theme: 'auto',
+        themePreset: THEME_PRESET_DEFAULT,
         uiScale: UI_SCALE_DEFAULT,
         consoleTabMode: 'duplicate',
         communityScriptsCacheTtlHours: 12,
@@ -693,6 +700,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         // 'auto' does nothing, letting CSS media query handle it
     }
 
+    let currentThemePreset = THEME_PRESET_DEFAULT;
+
+    function applyThemePreset(preset) {
+        currentThemePreset = applyThemePresetToDocument(document, preset);
+        themePresetButtons.forEach((button) => {
+            const isSelected = button.dataset.themePresetOption === currentThemePreset;
+            button.classList.toggle('active', isSelected);
+            button.setAttribute('aria-pressed', String(isSelected));
+        });
+        return currentThemePreset;
+    }
+
     function applyUiScale(scaleValue) {
         const normalized = normalizeUiScale(scaleValue, DEFAULT_SETTINGS.uiScale);
         document.documentElement.style.setProperty('--ui-scale', toUiScaleFactor(normalized));
@@ -807,6 +826,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function reloadSettingsFromStorage() {
         const items = await chrome.storage.local.get([
             'theme',
+            'themePreset',
             'uiScale',
             'consoleTabMode',
             'communityScriptsCacheTtlHours',
@@ -861,6 +881,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             themeSelect.value = DEFAULT_SETTINGS.theme;
             applyTheme(DEFAULT_SETTINGS.theme);
         }
+        applyThemePreset(items.themePreset ?? DEFAULT_SETTINGS.themePreset);
         syncUiScaleControls(items.uiScale ?? DEFAULT_SETTINGS.uiScale);
         if (items.consoleTabMode) {
             document.getElementById('tab-mode-select').value = items.consoleTabMode;
@@ -915,6 +936,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         await chrome.storage.local.set({ theme: themeSelect.value });
     });
 
+    themePresetButtons.forEach((button) => {
+        button.addEventListener('click', async () => {
+            const nextPreset = applyThemePreset(button.dataset.themePresetOption);
+            await chrome.storage.local.set({ themePreset: nextPreset });
+        });
+    });
+
     uiScalePresetSelect?.addEventListener('change', async () => {
         if (uiScalePresetSelect.value === 'custom') return;
         const nextScale = resolveUiScalePresetValue(uiScalePresetSelect.value, DEFAULT_SETTINGS.uiScale);
@@ -930,9 +958,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (chrome?.storage?.onChanged?.addListener) {
         chrome.storage.onChanged.addListener((changes, areaName) => {
             if (areaName !== 'local') return;
-            if (!Object.prototype.hasOwnProperty.call(changes, 'uiScale')) return;
-            const nextScale = changes.uiScale?.newValue;
-            syncUiScaleControls(nextScale ?? DEFAULT_SETTINGS.uiScale);
+            if (Object.prototype.hasOwnProperty.call(changes, 'uiScale')) {
+                const nextScale = changes.uiScale?.newValue;
+                syncUiScaleControls(nextScale ?? DEFAULT_SETTINGS.uiScale);
+            }
+            if (Object.prototype.hasOwnProperty.call(changes, 'themePreset')) {
+                applyThemePreset(changes.themePreset?.newValue ?? DEFAULT_SETTINGS.themePreset);
+            }
+            if (Object.prototype.hasOwnProperty.call(changes, 'theme')) {
+                const nextTheme = changes.theme?.newValue || DEFAULT_SETTINGS.theme;
+                if (themeSelect) themeSelect.value = nextTheme;
+                applyTheme(nextTheme);
+            }
         });
     }
 
@@ -1098,6 +1135,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         await chrome.storage.local.set({
             theme: theme,
+            themePreset: normalizeThemePreset(currentThemePreset, DEFAULT_SETTINGS.themePreset),
             uiScale,
             consoleTabMode: document.getElementById('tab-mode-select').value,
             communityScriptsCacheTtlHours,

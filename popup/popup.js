@@ -1,4 +1,4 @@
-import { ProxmoxAPI, categorizeConnectionError, buildFailoverUrlList } from '../lib/proxmox-api.js';
+import { ProxmoxAPI, categorizeConnectionError, buildFailoverUrlList, formatPveVersion } from '../lib/proxmox-api.js';
 import { getCommunityScriptsCatalog, getCommunityScriptDetails, getCommunityScriptGuide, loadScriptStorePage } from '../lib/community-scripts.js';
 import { buildInstallCommandForScript, buildInstallCommandForScripts } from '../lib/install-command.js';
 import {
@@ -52,6 +52,11 @@ import {
     isAutoRefreshEnabled,
     normalizeAutoRefreshSeconds
 } from '../lib/auto-refresh.js';
+import {
+    applyThemePresetToDocument,
+    normalizeThemePreset,
+    THEME_PRESET_DEFAULT
+} from '../lib/theme-preset.js';
 
 const LAST_BROWSER_WINDOW_ID_KEY = 'lastBrowserWindowId';
 const FAVORITES_TAB_ID = '__favorites__';
@@ -115,6 +120,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const inlineApiTokenIdInput = document.getElementById('inline-api-tokenid');
     const inlineApiSecretInput = document.getElementById('inline-api-secret');
     const inlineThemeSelect = document.getElementById('inline-theme-select');
+    const inlineThemePresetButtons = Array.from(document.querySelectorAll('#inline-theme-preset-picker [data-theme-preset-option]'));
     const inlineUiScalePresetSelect = document.getElementById('inline-ui-scale-preset');
     const inlineUiScaleSlider = document.getElementById('inline-ui-scale-slider');
     const inlineUiScaleValue = document.getElementById('inline-ui-scale-value');
@@ -245,6 +251,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
+    function applyThemePreset(preset) {
+        const normalized = applyThemePresetToDocument(document, preset);
+        inlineThemePresetButtons.forEach((button) => {
+            const isSelected = button.dataset.themePresetOption === normalized;
+            button.classList.toggle('active', isSelected);
+            button.setAttribute('aria-pressed', String(isSelected));
+        });
+        return normalized;
+    }
+
     function applyUiScale(scaleValue) {
         const normalized = normalizeUiScale(scaleValue, UI_SCALE_DEFAULT);
         document.documentElement.style.setProperty('--ui-scale', toUiScaleFactor(normalized));
@@ -348,8 +364,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const clusterTasksList = document.getElementById('cluster-tasks-list');
     const clusterTasksRefreshBtn = document.getElementById('cluster-tasks-refresh');
     const clusterTasksCluster = document.getElementById('cluster-tasks-cluster');
+    const clusterTasksToggle = document.getElementById('cluster-tasks-toggle');
+    const clusterTasksCount = document.getElementById('cluster-tasks-count');
     const backupJobsPanel = document.getElementById('backup-jobs-panel');
     const backupJobsList = document.getElementById('backup-jobs-list');
+    const backupJobsToggle = document.getElementById('backup-jobs-toggle');
+    const backupJobsCount = document.getElementById('backup-jobs-count');
     const backupConfirm = document.getElementById('backup-confirm');
     const backupConfirmText = document.getElementById('backup-confirm-text');
     const backupConfirmJobWrap = document.getElementById('backup-confirm-job-wrap');
@@ -444,6 +464,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         apiUser: 'api-admin@pve',
         apiTokenId: 'full-access',
         theme: 'auto',
+        themePreset: THEME_PRESET_DEFAULT,
         uiScale: UI_SCALE_DEFAULT,
         consoleTabMode: 'duplicate',
         sshDefaultUser: '',
@@ -1178,6 +1199,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         inlineApiTokenIdInput.value = editableCluster?.apiTokenId || DEFAULT_SETTINGS.apiTokenId;
         inlineApiSecretInput.value = editableCluster?.apiSecret || '';
         inlineThemeSelect.value = settings.theme || 'auto';
+        applyThemePreset(settings.themePreset || DEFAULT_SETTINGS.themePreset);
         syncInlineUiScaleControls(settings.uiScale ?? DEFAULT_SETTINGS.uiScale);
         inlineTabModeSelect.value = settings.consoleTabMode || 'duplicate';
         inlineSshDefaultUserInput.value = normalizeSshUser(settings.sshDefaultUser || DEFAULT_SETTINGS.sshDefaultUser);
@@ -1430,6 +1452,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         await chrome.storage.local.set({ theme: inlineThemeSelect.value });
     });
 
+    inlineThemePresetButtons.forEach((button) => {
+        button.addEventListener('click', async () => {
+            const nextPreset = applyThemePreset(button.dataset.themePresetOption);
+            settings = { ...settings, themePreset: nextPreset };
+            await chrome.storage.local.set({ themePreset: nextPreset });
+        });
+    });
+
     inlineUiScalePresetSelect?.addEventListener('change', async () => {
         if (inlineUiScalePresetSelect.value === 'custom') return;
         const nextScale = resolveUiScalePresetValue(
@@ -1450,10 +1480,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (chrome?.storage?.onChanged?.addListener) {
         chrome.storage.onChanged.addListener((changes, areaName) => {
             if (areaName !== 'local') return;
-            if (!Object.prototype.hasOwnProperty.call(changes, 'uiScale')) return;
-            const nextScale = changes.uiScale?.newValue;
-            const normalized = syncInlineUiScaleControls(nextScale ?? DEFAULT_SETTINGS.uiScale);
-            settings = { ...settings, uiScale: normalized };
+            if (Object.prototype.hasOwnProperty.call(changes, 'uiScale')) {
+                const nextScale = changes.uiScale?.newValue;
+                const normalized = syncInlineUiScaleControls(nextScale ?? DEFAULT_SETTINGS.uiScale);
+                settings = { ...settings, uiScale: normalized };
+            }
+            if (Object.prototype.hasOwnProperty.call(changes, 'themePreset')) {
+                const nextPreset = applyThemePreset(changes.themePreset?.newValue ?? DEFAULT_SETTINGS.themePreset);
+                settings = { ...settings, themePreset: nextPreset };
+            }
+            if (Object.prototype.hasOwnProperty.call(changes, 'theme')) {
+                const nextTheme = changes.theme?.newValue || DEFAULT_SETTINGS.theme;
+                applyTheme(nextTheme);
+                if (inlineThemeSelect) inlineThemeSelect.value = nextTheme;
+                settings = { ...settings, theme: nextTheme };
+            }
         });
     }
 
@@ -1768,6 +1809,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             apiSecret: payload.apiSecret,
             apiToken: payload.apiToken,
             theme: payload.theme,
+            themePreset: payload.themePreset,
             uiScale: payload.uiScale,
             consoleTabMode: payload.consoleTabMode,
             sshDefaultUser: payload.sshDefaultUser,
@@ -1829,6 +1871,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             apiSecret: secret,
             apiToken: `${user}!${tokenId}=${secret}`,
             theme: inlineThemeSelect.value,
+            themePreset: normalizeThemePreset(settings.themePreset, DEFAULT_SETTINGS.themePreset),
             uiScale: normalizeUiScale(inlineUiScaleSlider?.value, DEFAULT_SETTINGS.uiScale),
             consoleTabMode: inlineTabModeSelect.value,
             sshDefaultUser,
@@ -1856,6 +1899,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         await persistActiveClusterPayload(payload);
         settings = { ...settings, ...payload };
         applyTheme(payload.theme);
+        applyThemePreset(payload.themePreset);
         applyUiScale(payload.uiScale);
         inlineImportOnlyNoConfigMode = false;
         updateInlineImportOnlyVisibility();
@@ -1957,6 +2001,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         settings = {
             ...settings,
             theme: resetResult.storagePayload.theme,
+            themePreset: resetResult.storagePayload.themePreset,
             uiScale: resetResult.storagePayload.uiScale,
             consoleTabMode: resetResult.storagePayload.consoleTabMode,
             defaultActionClickMode: resetResult.storagePayload.defaultActionClickMode,
@@ -2625,6 +2670,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         settings = {
             ...stored,
             theme: stored.theme || DEFAULT_SETTINGS.theme,
+            themePreset: normalizeThemePreset(stored.themePreset, DEFAULT_SETTINGS.themePreset),
             uiScale: normalizeUiScale(stored.uiScale, DEFAULT_SETTINGS.uiScale),
             consoleTabMode: stored.consoleTabMode || DEFAULT_SETTINGS.consoleTabMode,
             sshDefaultUser,
@@ -2786,6 +2832,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     const stored = await chrome.storage.local.get([
         'theme',
+        'themePreset',
         'uiScale',
         'displaySettings',
         'consoleTabMode',
@@ -2832,6 +2879,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (settings.theme) {
         applyTheme(settings.theme);
     }
+    applyThemePreset(settings.themePreset ?? DEFAULT_SETTINGS.themePreset);
     applyUiScale(settings.uiScale ?? DEFAULT_SETTINGS.uiScale);
 
     const scriptsPanelCollapsedOnStartup = typeof settings.scriptsPanelCollapsed === 'undefined'
@@ -3253,6 +3301,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         __clusterId: cluster.id,
                         __clusterName: cluster.name
                     }));
+                    await attachNodeVersions(tagged, client);
                     return { clusterId: cluster.id, tagged };
                 }));
 
@@ -3289,6 +3338,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                             __clusterId: clusterId,
                             __clusterName: cluster.name
                         }));
+                        await attachNodeVersions(allResources, client);
                         resourcesByClusterId.set(clusterId, allResources);
                         api = client;
                     } catch (err) {
@@ -3430,6 +3480,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const nodeIdEl = item.querySelector('.node-id');
             const uptimeEl = item.querySelector('.uptime');
             const osTag = item.querySelector('.tag.os');
+            const nodeVersionEl = item.querySelector('.node-version');
             const ipTag = item.querySelector('.tag.ip');
             const novncBtn = item.querySelector('.novnc');
             const spiceBtn = item.querySelector('.spice');
@@ -3512,18 +3563,26 @@ document.addEventListener('DOMContentLoaded', async () => {
                 nameChipsEl?.appendChild(nodeIdEl);
             }
 
+            if (nodeVersionEl) {
+                const nodeVersion = res.type === 'node' ? (res.pveVersion || '') : '';
+                nodeVersionEl.textContent = nodeVersion;
+                nodeVersionEl.classList.toggle('hidden', !nodeVersion);
+                if (subtitleEl && nodeVersionEl.parentElement !== subtitleEl) {
+                    subtitleEl.insertBefore(nodeVersionEl, uptimeEl);
+                } else if (subtitleEl && uptimeEl && nodeVersionEl.nextElementSibling !== uptimeEl) {
+                    subtitleEl.insertBefore(nodeVersionEl, uptimeEl);
+                }
+            }
+
             if (res.uptime && (res.status === 'running' || res.status === 'online')) {
                 uptimeEl.textContent = formatUptime(res.uptime);
                 uptimeEl.classList.remove('tag', 'uptime-meta-tag');
                 uptimeEl.classList.add('subtitle-chip');
                 if (subtitleEl) {
-                    if (osTag?.parentElement === subtitleEl) {
-                        const afterOsTag = osTag.nextElementSibling;
-                        if (afterOsTag) {
-                            subtitleEl.insertBefore(uptimeEl, afterOsTag);
-                        } else {
-                            subtitleEl.appendChild(uptimeEl);
-                        }
+                    if (nodeVersionEl?.parentElement === subtitleEl) {
+                        nodeVersionEl.after(uptimeEl);
+                    } else if (osTag?.parentElement === subtitleEl) {
+                        osTag.after(uptimeEl);
                     } else {
                         subtitleEl.appendChild(uptimeEl);
                     }
@@ -3598,9 +3657,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (details.ip) res.ip = details.ip;
                 updateUsageStats(item, res);
 
-                if (details.os) {
+                if (details.os && res.type !== 'node') {
                     osTag.textContent = details.os;
                     osTag.classList.remove('hidden');
+                }
+                if (res.type === 'node' && details.os && nodeVersionEl && !res.pveVersion) {
+                    res.pveVersion = details.os;
+                    nodeVersionEl.textContent = details.os;
+                    nodeVersionEl.classList.remove('hidden');
                 }
                 if (details.ip) {
                     ipTag.textContent = details.ip;
@@ -4503,6 +4567,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    function setRowMeterState(container, meterKey, pctNumber, displayText) {
+        const meterEl = container.querySelector(`.row-meter[data-meter="${meterKey}"]`);
+        const valueEl = container.querySelector(`.row-${meterKey}-value`);
+        if (valueEl) valueEl.textContent = displayText;
+        if (!meterEl) return;
+        const fillEl = meterEl.querySelector('.row-meter-fill');
+        if (Number.isFinite(pctNumber)) {
+            const clamped = Math.max(0, Math.min(100, pctNumber));
+            if (fillEl) fillEl.style.width = `${clamped}%`;
+            meterEl.dataset.load = clamped >= 85 ? 'danger' : (clamped >= 70 ? 'warn' : 'normal');
+            meterEl.classList.remove('is-empty');
+        } else {
+            if (fillEl) fillEl.style.width = '0%';
+            delete meterEl.dataset.load;
+            meterEl.classList.add('is-empty');
+        }
+    }
+
     function updateUsageStats(container, res) {
         const cpuBar = container.querySelector('.cpu-bar');
         const cpuValue = container.querySelector('.cpu-value');
@@ -4519,21 +4601,26 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (res.status === 'running' || res.status === 'online' || res.type === 'node') {
             // CPU
-            const cpuPerc = (res.cpu * 100).toFixed(1);
-            cpuBar.style.width = `${cpuPerc}%`;
+            const cpuRaw = Number(res.cpu || 0) * 100;
+            const cpuPerc = cpuRaw.toFixed(1);
+            cpuBar.style.width = `${Math.max(0, Math.min(100, cpuRaw))}%`;
+            cpuBar.dataset.load = cpuRaw >= 85 ? 'danger' : (cpuRaw >= 70 ? 'warn' : 'normal');
             cpuValue.textContent = `${cpuPerc}%`;
 
             // RAM
-            const memPerc = (res.maxmem > 0) ? (res.mem / res.maxmem * 100).toFixed(1) : 0;
-            memBar.style.width = `${memPerc}%`;
+            const memRaw = (res.maxmem > 0) ? (res.mem / res.maxmem * 100) : 0;
+            const memPerc = (res.maxmem > 0) ? memRaw.toFixed(1) : 0;
+            memBar.style.width = `${Math.max(0, Math.min(100, memRaw))}%`;
+            memBar.dataset.load = memRaw >= 85 ? 'danger' : (memRaw >= 70 ? 'warn' : 'normal');
             memValue.textContent = `${formatBytes(res.mem)} / ${formatBytes(res.maxmem)}`;
 
-            const rowCpu = container.querySelector('.row-cpu-value');
-            const rowMem = container.querySelector('.row-mem-value');
-            const rowDisk = container.querySelector('.row-disk-value');
-            if (rowCpu) rowCpu.textContent = `${Math.round(res.cpu * 100)}%`;
-            if (rowMem) rowMem.textContent = res.maxmem > 0 ? `${Math.round(res.mem / res.maxmem * 100)}%` : '–';
-            if (rowDisk) rowDisk.textContent = res.maxdisk > 0 ? `${Math.round((res.disk || 0) / res.maxdisk * 100)}%` : '–';
+            const cpuRounded = Math.round(cpuRaw);
+            const memRounded = res.maxmem > 0 ? Math.round(memRaw) : NaN;
+            const diskRaw = res.maxdisk > 0 ? ((res.disk || 0) / res.maxdisk * 100) : NaN;
+            const diskRounded = Number.isFinite(diskRaw) ? Math.round(diskRaw) : NaN;
+            setRowMeterState(container, 'cpu', cpuRounded, `${cpuRounded}%`);
+            setRowMeterState(container, 'mem', memRounded, Number.isFinite(memRounded) ? `${memRounded}%` : '–');
+            setRowMeterState(container, 'disk', diskRounded, Number.isFinite(diskRounded) ? `${diskRounded}%` : '–');
 
             // IO Stats
             if (ioDiskValue) {
@@ -4563,7 +4650,31 @@ document.addEventListener('DOMContentLoaded', async () => {
                 haRow.classList.remove('hidden');
                 haValue.textContent = res.hastatus;
             }
+        } else {
+            setRowMeterState(container, 'cpu', NaN, '–');
+            setRowMeterState(container, 'mem', NaN, '–');
+            const diskRaw = res.maxdisk > 0 ? ((res.disk || 0) / res.maxdisk * 100) : NaN;
+            const diskRounded = Number.isFinite(diskRaw) ? Math.round(diskRaw) : NaN;
+            setRowMeterState(container, 'disk', diskRounded, Number.isFinite(diskRounded) ? `${diskRounded}%` : '–');
         }
+    }
+
+    async function attachNodeVersions(resources, client) {
+        if (!client || !Array.isArray(resources)) return;
+        const nodes = resources.filter((resource) => (
+            resource.type === 'node'
+            && resource.node
+            && (resource.status === 'online' || resource.status === 'running')
+        ));
+        await Promise.all(nodes.map(async (resource) => {
+            try {
+                const status = await client.getNodeStatus(resource.node);
+                const version = formatPveVersion(status && status.pveversion);
+                if (version) resource.pveVersion = version;
+            } catch (error) {
+                console.error('Node version fetch failed', error);
+            }
+        }));
     }
 
     function formatUptime(seconds) {
@@ -4907,18 +5018,37 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
 
+    function setDockOpen(panel, list, toggle, open) {
+        if (!panel || !list || !toggle) return;
+        panel.classList.toggle('is-collapsed', !open);
+        list.hidden = !open;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    function bindDockToggle(panel, list, toggle) {
+        toggle?.addEventListener('click', () => {
+            const open = toggle.getAttribute('aria-expanded') !== 'true';
+            setDockOpen(panel, list, toggle, open);
+        });
+    }
+
+    bindDockToggle(clusterTasksPanel, clusterTasksList, clusterTasksToggle);
+    bindDockToggle(backupJobsPanel, backupJobsList, backupJobsToggle);
+
     async function renderClusterTasksPanel() {
         if (!clusterTasksPanel || !clusterTasksList) return;
         if (!hasConfiguredCluster()) {
             clusterTasksPanel.classList.add('hidden');
             clusterTasksList.innerHTML = '';
             if (clusterTasksCluster) clusterTasksCluster.textContent = '';
+            if (clusterTasksCount) clusterTasksCount.textContent = '';
             return;
         }
         const targets = taskClusterTargets().filter((entry) => entry.api);
         if (!targets.length) {
             clusterTasksPanel.classList.add('hidden');
             clusterTasksList.innerHTML = '';
+            if (clusterTasksCount) clusterTasksCount.textContent = '';
             return;
         }
         const clusterLabel = targets.map((entry) => entry.cluster.name).filter(Boolean).join(' · ');
@@ -4936,6 +5066,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
             }
             clusterTasksList.innerHTML = '';
+            if (clusterTasksCount) clusterTasksCount.textContent = String(Math.min(collected.length, 12));
             if (!collected.length) {
                 clusterTasksList.textContent = chrome.i18n.getMessage('tasksEmpty') || 'No recent tasks.';
                 return;
@@ -4973,7 +5104,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
         } catch (error) {
             clusterTasksList.innerHTML = '';
-            clusterTasksList.textContent = chrome.i18n.getMessage('tasksLoadFailed') || 'Could not load cluster tasks.';
+            if (clusterTasksCount) clusterTasksCount.textContent = '';
+            const failed = chrome.i18n.getMessage('tasksLoadFailed') || 'Could not load cluster tasks.';
+            const raw = error && error.message ? String(error.message) : '';
+            const detail = raw.includes('Permission') || raw.includes('401') || raw.includes('403')
+                ? ' The API token cannot read cluster tasks.'
+                : '';
+            clusterTasksList.textContent = `${failed}${detail}`;
         } finally {
             clusterTasksLoading = false;
         }
@@ -4986,7 +5123,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     function formatBackupGuests(job) {
         if (job?.all === 1 || job?.all === true || job?.all === '1') return 'all';
         if (job?.pool) return String(job.pool);
-        return String(job?.vmid || '').trim();
+        return String(job?.vmid || '')
+            .split(',')
+            .map((part) => part.trim())
+            .filter(Boolean)
+            .join(', ');
     }
 
     async function renderBackupJobsPanel() {
@@ -4995,6 +5136,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             backupJobsPanel.classList.add('hidden');
             backupJobsList.innerHTML = '';
             backupJobsCache = [];
+            if (backupJobsCount) backupJobsCount.textContent = '';
             return;
         }
         const targets = taskClusterTargets().filter((entry) => entry.api?.getBackupJobs);
@@ -5002,6 +5144,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             backupJobsPanel.classList.add('hidden');
             backupJobsList.innerHTML = '';
             backupJobsCache = [];
+            if (backupJobsCount) backupJobsCount.textContent = '';
             return;
         }
         backupJobsPanel.classList.remove('hidden');
@@ -5015,6 +5158,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             backupJobsCache = rows;
             backupJobsList.innerHTML = '';
+            if (backupJobsCount) backupJobsCount.textContent = String(rows.length);
             if (!rows.length) {
                 backupJobsList.textContent = chrome.i18n.getMessage('backupJobsEmpty') || 'No backup jobs.';
                 return;
@@ -5026,20 +5170,28 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const enabledLabel = backupJobEnabled(job)
                     ? (chrome.i18n.getMessage('backupJobEnabled') || 'enabled')
                     : (chrome.i18n.getMessage('backupJobDisabled') || 'disabled');
-                row.textContent = [
+                const title = document.createElement('div');
+                title.className = 'backup-job-title';
+                title.textContent = job.id || '';
+                const meta = document.createElement('div');
+                meta.className = 'backup-job-meta';
+                meta.textContent = [
                     cluster.name,
-                    job.id,
                     job.schedule,
                     job.storage,
-                    formatBackupGuests(job),
                     job.mode,
                     enabledLabel
                 ].filter(Boolean).join(' · ');
+                const guests = document.createElement('div');
+                guests.className = 'backup-job-guests';
+                guests.textContent = formatBackupGuests(job);
+                row.append(title, meta, guests);
                 backupJobsList.appendChild(row);
             });
         } catch (error) {
             backupJobsCache = [];
             backupJobsList.innerHTML = '';
+            if (backupJobsCount) backupJobsCount.textContent = '';
             backupJobsList.textContent = chrome.i18n.getMessage('backupJobsLoadFailed') || 'Could not load backup jobs.';
         }
     }

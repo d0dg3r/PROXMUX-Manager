@@ -16,7 +16,8 @@ API-Anfragen gehen nur an die vom Nutzer konfigurierten Proxmox-Hosts. Diese Anf
 Die Extension kontaktiert diese Server:
 - `api.github.com` und `raw.githubusercontent.com` für die Script-Store-Liste und den Installationsbefehl aus dem Baum von community-scripts/ProxmoxVE.
 - `community-scripts.org`, wenn ein Script geöffnet wird, um die Detailbühne zu füllen.
-- `fonts.googleapis.com` und `fonts.gstatic.com` für die Schrift Outfit in Side Panel, Firefox-Sidebar und Floating Window.
+
+Die UI-Schrift (Inter) ist lokal im Paket enthalten. Externe Font-Server werden nicht kontaktiert.
 
 Es wird kein Katalog über eine community-scripts.org-API geladen. Startzugänge einer geöffneten Script-Seite bleiben verdeckt, bis sie aufgedeckt werden, und erscheinen nicht auf der Listenzeile.
 

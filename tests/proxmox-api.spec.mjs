@@ -11,7 +11,12 @@ const moduleSource = fs.readFileSync(modulePath, 'utf8');
 const moduleUrl = `data:text/javascript;base64,${Buffer.from(moduleSource, 'utf8').toString('base64')}`;
 const mod = await import(moduleUrl);
 
-const { formatGuestOsType, categorizeConnectionError, ProxmoxAPI, buildFailoverUrlList, deriveFailoverHostname } = mod;
+const { formatGuestOsType, formatPveVersion, categorizeConnectionError, ProxmoxAPI, buildFailoverUrlList, deriveFailoverHostname } = mod;
+
+test('formats the Proxmox manager version for node rows', async () => {
+  expect(formatPveVersion('pve-manager/9.1.1/abc')).toBe('PVE 9.1.1');
+  expect(formatPveVersion('')).toBe('');
+});
 
 test('formats l26 ostype for UI display', async () => {
   expect(formatGuestOsType('l26')).toBe('Linux 2.6+');
@@ -75,6 +80,26 @@ test('cluster tasks endpoint forwards limit, source and errors flag', async () =
 
   expect(calls[0]).toBe('/cluster/tasks?limit=25&source=archive');
   expect(calls[1]).toBe('/cluster/tasks?limit=5&source=active&errors=1');
+});
+
+test('cluster tasks retries without query parameters when the schema rejects them', async () => {
+  const calls = [];
+  const api = new ProxmoxAPI('https://example.test', 'user@pve!t=secret');
+  api.fetch = async (endpoint) => {
+    calls.push(endpoint);
+    if (endpoint.includes('?')) {
+      throw new Error('API Error: 400 Parameter verification failed. - {"errors":{"limit":"property is not defined in schema","source":"property is not defined in schema"}}');
+    }
+    return [
+      { upid: 'a', status: 'OK' },
+      { upid: 'b', status: 'OK' },
+      { upid: 'c', status: 'stopped' }
+    ];
+  };
+
+  const tasks = await api.getClusterTasks({ limit: 2 });
+  expect(calls).toEqual(['/cluster/tasks?limit=2&source=archive', '/cluster/tasks']);
+  expect(tasks.map((task) => task.upid)).toEqual(['a', 'b']);
 });
 
 test('vmAction supports pause and resume actions', async () => {
