@@ -1,4 +1,4 @@
-import { ProxmoxAPI, categorizeConnectionError } from '../lib/proxmox-api.js';
+import { ProxmoxAPI, categorizeConnectionError, buildFailoverUrlList } from '../lib/proxmox-api.js';
 import { getCommunityScriptsCatalog, getCommunityScriptDetails, getCommunityScriptGuide, loadScriptStorePage } from '../lib/community-scripts.js';
 import { buildInstallCommandForScript, buildInstallCommandForScripts } from '../lib/install-command.js';
 import {
@@ -292,6 +292,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     let sessionBannerCheckToken = 0;
     const pendingStatusOverrides = new Map();
     const detailsFetchedKeys = new Set();
+    const detailsCache = new Map();
     const DETAIL_FETCH_CONCURRENCY = 4;
     let detailFetchInFlight = 0;
     const detailFetchQueue = [];
@@ -472,6 +473,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     let scriptDetailsCache = new Map();
     let pendingInlineClusterRemovalId = null;
     let pendingInlineResetConfirmation = false;
+    let pendingInlineRemoveConfirmTimer = null;
+    let pendingInlineResetConfirmTimer = null;
+    const DESTRUCTIVE_CONFIRM_TIMEOUT_MS = 4000;
     let selectedScriptType = 'all';
     let currentGuidePageUrl = '';
     const activePasteFlows = new Set();
@@ -1125,6 +1129,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function resetInlineRemoveClusterConfirmation() {
         pendingInlineClusterRemovalId = null;
+        if (pendingInlineRemoveConfirmTimer) {
+            clearTimeout(pendingInlineRemoveConfirmTimer);
+            pendingInlineRemoveConfirmTimer = null;
+        }
         if (inlineRemoveClusterBtn) {
             inlineRemoveClusterBtn.textContent = 'Remove Cluster';
         }
@@ -1132,6 +1140,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function resetInlineResetConfirmation() {
         pendingInlineResetConfirmation = false;
+        if (pendingInlineResetConfirmTimer) {
+            clearTimeout(pendingInlineResetConfirmTimer);
+            pendingInlineResetConfirmTimer = null;
+        }
         if (inlineResetSettingsBtn) {
             inlineResetSettingsBtn.textContent = chrome.i18n.getMessage('resetSettings') || 'Reset Settings';
         }
@@ -1682,6 +1694,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 inlineRemoveClusterBtn.textContent = 'Click again to remove';
             }
             setInlineSettingsStatus(`Click "Remove Cluster" again to delete "${current.name}".`, 'info');
+            if (pendingInlineRemoveConfirmTimer) clearTimeout(pendingInlineRemoveConfirmTimer);
+            pendingInlineRemoveConfirmTimer = setTimeout(() => {
+                resetInlineRemoveClusterConfirmation();
+            }, DESTRUCTIVE_CONFIRM_TIMEOUT_MS);
             return;
         }
         const removed = removeClusterAndResolve(clusters, current.id, activeClusterId);
@@ -1898,6 +1914,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 chrome.i18n.getMessage('resetSettingsConfirmAgainHint') || 'Click "Reset Settings" again to reset all settings.',
                 'info'
             );
+            if (pendingInlineResetConfirmTimer) clearTimeout(pendingInlineResetConfirmTimer);
+            pendingInlineResetConfirmTimer = setTimeout(() => {
+                resetInlineResetConfirmation();
+            }, DESTRUCTIVE_CONFIRM_TIMEOUT_MS);
             return;
         }
         resetInlineResetConfirmation();
@@ -2183,15 +2203,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         scriptsTypeFilters.querySelectorAll('.scripts-type-pill').forEach(button => {
             button.classList.toggle('active', button.dataset.scriptType === selectedScriptType);
         });
-    }
-
-    function escapeHtml(text) {
-        return (text || '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
     }
 
     function renderGuideSection(title, content) {
@@ -2706,7 +2717,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             tab.dataset.clusterTab = cluster.id;
             tab.dataset.clusterColor = getClusterColorToken(cluster.id);
             tab.title = err ? `${cluster.name}: ${err.message}` : cluster.name;
-            tab.innerHTML = `<span class="cluster-status-dot"></span><span>${cluster.name}</span>`;
+            const statusDot = document.createElement('span');
+            statusDot.className = 'cluster-status-dot';
+            const nameSpan = document.createElement('span');
+            nameSpan.textContent = cluster.name;
+            tab.appendChild(statusDot);
+            tab.appendChild(nameSpan);
             clusterTabs.appendChild(tab);
         });
         updateClusterFetchBanner();
@@ -2980,23 +2996,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return b.every((u) => setA.has(u));
     }
 
-    function buildFailoverUrlList(primaryUrl, resources) {
-        try {
-            const nodes = resources.filter((res) => res.type === 'node');
-            if (nodes.length <= 1) return null;
-            const urlObj = new URL(primaryUrl);
-            const port = urlObj.port;
-            const protocol = urlObj.protocol;
-            const failoverUrls = nodes.map((n) =>
-                (port ? `${protocol}//${n.node}:${port}` : `${protocol}//${n.node}`).replace(/\/$/, '')
-            );
-            const primary = primaryUrl.replace(/\/$/, '');
-            return [...new Set([primary, ...failoverUrls])];
-        } catch (_e) {
-            return null;
-        }
-    }
-
     async function syncFailoverFromResources() {
         let changed = false;
         for (const cluster of getEnabledClusters()) {
@@ -3164,13 +3163,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         const kind = categorizeConnectionError(error);
         const kindHintKey = {
             network: 'connectionFailedKindNetwork',
+            selfsigned: 'connectionFailedKindSelfSigned',
+            tls: 'connectionFailedKindTls',
             auth: 'connectionFailedKindAuth',
             timeout: 'connectionFailedKindTimeout',
-            'https-only': 'connectionFailedKindHttpsOnly',
-            tls: 'connectionFailedKindNetwork'
+            'https-only': 'connectionFailedKindHttpsOnly'
         }[kind] || '';
         const kindHint = kindHintKey ? escapeHtml(chrome.i18n.getMessage(kindHintKey) || '') : '';
-        const selfSignedHint = (kind === 'network' || kind === 'unknown' || kind === 'tls')
+        const selfSignedHint = (kind === 'selfsigned' || kind === 'tls' || kind === 'network' || kind === 'unknown')
             ? escapeHtml(chrome.i18n.getMessage('connectionFailedSelfSignedHint') || '')
             : '';
         const proxmoxUrlForLink = (
@@ -3220,6 +3220,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         // for whichever rows the user expands; filter-only re-renders still hit
         // the cache because they don't go through fetchAndRender.
         detailsFetchedKeys.clear();
+        detailsCache.clear();
         try {
             const enabledClusters = getEnabledClusters();
             const previousByCluster = new Map(resourcesByClusterId);
@@ -3657,18 +3658,29 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (detailsLoaded) return;
                 if (!resourceApi) return;
                 if (!(res.status === 'running' || res.status === 'online' || res.type === 'node')) return;
-                detailsLoaded = true;
                 const cacheKey = getResourceKey(res);
-                if (detailsFetchedKeys.has(cacheKey)) {
-                    // Suche und Filter bauen die Zeile neu. Die schon geladenen Details
-                    // bleiben auf der Ressource und werden wieder in die Zeile geschrieben.
-                    if (res.__details) renderResourceDetails(res.__details);
+                const cachedDetails = detailsCache.get(cacheKey) || res.__details;
+                if (cachedDetails) {
+                    // Suche und Filter bauen die Zeile neu. Die schon geladenen Details bleiben sichtbar.
+                    detailsLoaded = true;
+                    renderResourceDetails(cachedDetails);
                     return;
                 }
+                if (detailsFetchedKeys.has(cacheKey)) {
+                    return;
+                }
+                detailsLoaded = true;
                 detailsFetchedKeys.add(cacheKey);
                 scheduleDetailFetch(() => resourceApi.getResourceDetails(res))
-                    .then(renderResourceDetails)
-                    .catch(err => console.error('Details error:', err));
+                    .then((details) => {
+                        detailsCache.set(cacheKey, details);
+                        renderResourceDetails(details);
+                    })
+                    .catch((err) => {
+                        detailsFetchedKeys.delete(cacheKey);
+                        detailsLoaded = false;
+                        console.error('Details error:', err);
+                    });
             };
 
             // Eagerly fetch details on first render only when the item is currently
@@ -4170,14 +4182,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         const clusterUrl = targetApi.currentUrl || (clusterId && clusters[clusterId]?.proxmoxUrl
             ? clusters[clusterId].proxmoxUrl
             : settings.proxmoxUrl);
-        console.log(`[Popup] Attempting to open console for ${node} ${vmid || ''}`);
-        
+
         try {
             const hasSession = await targetApi.checkSession();
-            console.log(`[Popup] Session check result: ${hasSession}`);
-            
+
             if (!hasSession) {
-                console.log('[Popup] Showing session error overlay');
                 pendingSessionLoginUrl = (clusterUrl || settings.proxmoxUrl || '').trim().replace(/\/$/, '');
                 const sessionErrorHost = document.getElementById('session-error-host');
                 if (sessionErrorHost) {
@@ -4262,7 +4271,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
             }
 
-            console.log(`[Popup] Opening console URL: ${url}`);
             const createdTab = await chrome.tabs.create({ url });
             return { tabId: createdTab?.id || null, wasNewTab: true };
         } catch (e) {
@@ -4886,6 +4894,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             api: apiClients.get(cluster.id) || null
         }));
     }
+
 
     async function renderClusterTasksPanel() {
         if (!clusterTasksPanel || !clusterTasksList) return;

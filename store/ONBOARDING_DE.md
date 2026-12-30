@@ -54,7 +54,7 @@ Siehe auch [`PRIVACY.md`](../PRIVACY.md).
 ## 4. Anweisungen für Reviewer
 
 1. Extension installieren.
-2. Toolbar-Klick: das Side Panel öffnet standardmässig.
+2. Toolbar-Klick: das Side Panel öffnet standardmässig. Wenn das Side Panel nicht öffnen kann, öffnet stattdessen das Floating Window.
 3. Floating Window öffnen: eigenes Arbeitsfenster, nicht dauerhaft im Vordergrund.
 4. Ohne gespeicherten Cluster zeigt das Onboarding Configure, Token-Hilfe und Settings-Backup-Import.
 5. URL, User, Token-ID und Secret speichern. Das erste Save legt den Cluster erst nach erfolgreicher Verbindung ab.

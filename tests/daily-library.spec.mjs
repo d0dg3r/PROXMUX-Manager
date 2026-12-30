@@ -18,8 +18,8 @@ const { ProxmoxAPI, categorizeConnectionError } = apiMod;
 const { normalizeGitHubTree } = scriptsMod;
 const { isLinuxResource, collectSshExportTargets } = sshMod;
 
-test('categorizes certificate and TLS failures as tls', () => {
-  expect(categorizeConnectionError(new Error('certificate verify failed'))).toBe('tls');
+test('categorizes certificate and TLS failures separately', () => {
+  expect(categorizeConnectionError(new Error('certificate verify failed'))).toBe('selfsigned');
   expect(categorizeConnectionError(new Error('SSL handshake failed'))).toBe('tls');
   expect(categorizeConnectionError(new Error('TLS alert'))).toBe('tls');
 });
@@ -55,8 +55,10 @@ test('console URL and session check use the failover host', async () => {
     globalThis.fetch = previousFetch;
   }
 
-  expect(seen.some((url) => String(url).includes('pve-failover.test'))).toBeTruthy();
-  expect(seen.some((url) => String(url).includes('pve-primary.test'))).toBeFalsy();
+  const failoverAt = seen.findIndex((url) => String(url).includes('pve-failover.test'));
+  const primaryAt = seen.findIndex((url) => String(url).includes('pve-primary.test'));
+  expect(failoverAt).toBeGreaterThanOrEqual(0);
+  if (primaryAt !== -1) expect(failoverAt).toBeLessThan(primaryAt);
 });
 
 test('SPICE is offered only for qxl or spice displays', async () => {

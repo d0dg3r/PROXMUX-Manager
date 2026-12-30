@@ -476,6 +476,20 @@ async function installHarness(page, sceneId, theme) {
           return createJsonResponse(fixture.qemuAgentNet[Number(vmid)] || { result: [] });
         }
 
+        if (endpoint.startsWith('/cluster/tasks')) {
+          return createJsonResponse(fixture.clusterTasks || [
+            { upid: 'UPID:pve:0001', type: 'qmstart', status: 'OK', node: 'pve-prod-01', user: 'root@pam', starttime: 1710000000, endtime: 1710000008 }
+          ]);
+        }
+
+        match = endpoint.match(/^\/nodes\/([^/]+)\/(qemu|lxc)\/(\d+)\/snapshot$/);
+        if (match) {
+          return createJsonResponse([
+            { name: 'current' },
+            { name: 'pre-upgrade', description: 'before kernel', snaptime: 1710000100 }
+          ]);
+        }
+
         return createJsonResponse({});
       }
 

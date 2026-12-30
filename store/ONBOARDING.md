@@ -77,7 +77,7 @@ This extension manages private, self-hosted Proxmox VE clusters. A live cluster 
 ### How to test manually
 
 1. Install the extension.
-2. Click the toolbar icon and confirm the Side Panel opens by default.
+2. Click the toolbar icon and confirm the Side Panel opens by default. If Side Panel is unavailable, a floating window should open instead.
 3. Open the Floating Window and confirm it is a separate workspace that is not always on top.
 4. If no cluster is stored, confirm onboarding offers Configure, token help, and Settings-Backup import.
 5. Enter a Proxmox URL, user, token ID, and secret, then Save. The first save stores the cluster only after the connection succeeds.

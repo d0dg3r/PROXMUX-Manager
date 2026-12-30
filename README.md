@@ -146,6 +146,17 @@ See [PRIVACY.md](PRIVACY.md), [PRIVACY_DE.md](PRIVACY_DE.md), and [SECURITY.md](
   - `store/firefox_screenshot_04_onboarding_1280x800.png`
   - `store/firefox_screenshot_05_floating_window_1280x800.png`
 
+## What's New in v1.3.1
+
+- **Safer Cluster Tabs**: Cluster names render as text, so a crafted name cannot inject HTML into the popup.
+- **Detail Cache Replay**: Expanded OS/IP/disk details stay visible after search or filter re-renders; failed detail fetches can retry.
+- **Console Failover**: noVNC, shell, and session checks use the live failover host instead of a dead primary URL.
+- **Clearer TLS Errors**: Self-signed and TLS handshake failures are classified separately from generic network errors.
+- **Toolbar Fallback**: If Side Panel is unavailable or fails to open, the extension opens the floating window.
+- **Safer Confirmations**: Reset/remove "click again" prompts expire after a few seconds.
+- **Smarter Failover Hosts**: Auto-discovered node URLs are stored only when they are an IP, FQDN, or a sibling of the primary hostname.
+- **Dashboard Startup Fix**: Cluster dashboard and recent tasks no longer fail when the list renders before the tasks panel is ready.
+
 ## What's New in v1.3.0
 
 - **Session Banner**: A clear hint when you are not signed in to the Proxmox cluster. The resource list still works through the API token, but consoles need a browser sign-in — the banner says so and offers a one-click `Sign in`.

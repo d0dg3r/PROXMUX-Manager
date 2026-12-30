@@ -37,7 +37,9 @@ graph TD
 - **Cluster Tasks**: `getClusterTasks({ limit, source, errors })` feeds the task panel. The panel stays visible without the dashboard and names the cluster.
 - **Backup Jobs**: `getBackupJobs()` reads `GET /cluster/backup`. A manual backup posts to `/nodes/{node}/vzdump`. Jobs are view-only.
 - **Pause / Resume / Suspend**: `vmAction` accepts `pause`, `resume`, and `suspend` for QEMU guests.
-- **Connection Diagnostics**: `categorizeConnectionError` classifies request failures into `tls`, `network`, `timeout`, and `unknown`. The connection overlay is reachable on a single-cluster tab.
+- **Connection Diagnostics**: `categorizeConnectionError` classifies request failures into `selfsigned`, `tls`, `network`, `timeout`, `auth`, `https-only`, `permission`, and `unknown`. Certificate messages map to `selfsigned`, TLS messages map to `tls`, and generic fetch failures stay `network`. The connection overlay is reachable on a single-cluster tab and still offers `Open Proxmox URL` so a self-signed certificate can be accepted.
+- **Effective API origin**: After failover, `currentUrl` is the live host. `getConsoleUrl()` and `checkSession()` use that origin. On Firefox, a cookie hit alone does not prove the session.
+- **Failover URL derivation**: Node names become failover hosts only when they are already an IP/FQDN or can be derived as a sibling of the primary hostname (`pve1.lan` + `pve2` → `pve2.lan`). Bare short names are not stored.
 
 ### 3.2 UI Layer (`popup/`)
 Side Panel, Firefox-Sidebar, and Floating Window share one UI.
@@ -145,4 +147,4 @@ Search covers name, tags, and IP. Type and status filters are independent multi-
 ## 6. Quality and Release Verification
 - **Tests**: Playwright covers the Chrome product surfaces, the library seams, and both install packages. Firefox Desktop is checked on the current Release and the current ESR with `node scripts/check-firefox-runtime.js`.
 - **Screenshots**: Five Chrome `1280x800` images and five Firefox `1280x800` images, light and dark side by side, English UI: Zeilenkonsole, expanded guest with backup jobs, Script Store detail stage, onboarding, and Floating Window. At least one Firefox image shows the Firefox-Sidebar. Start credentials stay hidden. Settings and Settings-Backup are not store images. Chrome images are not reused for Firefox.
-- **Release Discipline**: Version bumps, docs, screenshot refresh, and local tests stay release gates. Store upload waits until the overhauled UI stands.
+- **Release Discipline**: Version bumps, docs, screenshot refresh, and local tests stay release gates. `npm run check:release` verifies version consistency and English/German locale key parity. The GitHub release ZIP excludes tests, Playwright output, mock tooling, and portfolio sources. Store upload waits until the overhauled UI stands.
