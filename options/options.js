@@ -880,19 +880,24 @@ document.addEventListener('DOMContentLoaded', async () => {
     setActiveSettingsSubtab('cluster');
     const optionsOnboarding = document.getElementById('no-auth');
     const configuredCluster = getClusterList(clusters).some((cluster) => Boolean(cluster.proxmoxUrl && cluster.apiToken));
+    const revealOptionsSettings = () => {
+        optionsOnboarding?.classList.add('hidden');
+        document.body.classList.remove('options-onboarding');
+    };
     if (optionsOnboarding) {
         optionsOnboarding.classList.toggle('hidden', configuredCluster);
+        document.body.classList.toggle('options-onboarding', !configuredCluster);
     }
     document.getElementById('open-settings-overlay')?.addEventListener('click', () => {
-        optionsOnboarding?.classList.add('hidden');
+        revealOptionsSettings();
         proxmoxUrlInput?.focus();
     });
     document.getElementById('open-token-help-overlay')?.addEventListener('click', () => {
-        optionsOnboarding?.classList.add('hidden');
+        revealOptionsSettings();
         document.querySelector('[data-tab="help"]')?.click();
     });
     document.getElementById('open-import-overlay')?.addEventListener('click', () => {
-        optionsOnboarding?.classList.add('hidden');
+        revealOptionsSettings();
         setActiveSettingsSubtab('backup');
     });
     addSshHostOverrideBtn?.addEventListener('click', async () => {

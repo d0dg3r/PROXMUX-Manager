@@ -174,18 +174,25 @@ const FRAME_SCRIPT = `
       if (cmd.op === 'scroll-script') {
         doc().getElementById('session-banner')?.classList.add('hidden');
         doc().querySelector('.session-banner')?.classList.add('hidden');
-        const main = doc().getElementById('main-view-content');
+        // Die Listing-Hälfte ist 800px hoch. Die Sidebar ist höher, der Store füllt sie.
+        // Für den Ausschnitt bekommt die Fläche die Listing-Höhe, damit Assisted Install sichtbar bleibt.
+        doc().documentElement.style.height = '800px';
+        doc().body.style.height = '800px';
+        doc().body.style.maxHeight = '800px';
+        const stage = doc().getElementById('scripts-stage');
         const reveal = doc().getElementById('scripts-credentials-reveal');
-        const install = doc().getElementById('scripts-install-btn');
-        const target = reveal || install || doc().getElementById('scripts-stage');
-        if (main && target) {
-          const mainRect = main.getBoundingClientRect();
-          const targetRect = target.getBoundingClientRect();
-          if (targetRect.bottom > mainRect.bottom - 8) {
-            main.scrollTop += targetRect.bottom - mainRect.bottom + 16;
+        if (stage && reveal) {
+          const stageRect = stage.getBoundingClientRect();
+          const revealRect = reveal.getBoundingClientRect();
+          if (revealRect.bottom > stageRect.bottom - 8) {
+            stage.scrollTop += revealRect.bottom - stageRect.bottom + 16;
           }
         }
-        reply({ ok: Boolean(target) });
+        reply({
+          ok: Boolean(reveal),
+          bodyHeight: Math.round(doc().body.getBoundingClientRect().height),
+          installBottom: Math.round(doc().getElementById('scripts-install-btn')?.getBoundingClientRect().bottom || 0)
+        });
         return;
       }
       if (cmd.op === 'floating') {
@@ -649,8 +656,13 @@ async function showScene(driverPort, sessionId, popupUrl, sceneId, theme) {
     await sidebarCommand(driverPort, sessionId, { op: 'prepare' });
     return;
   }
-  const minimumRows = sceneId === 'zeilenkonsole' || sceneId === 'floating_window' ? 6 : 3;
-  await waitForSidebar(driverPort, sessionId, (state) => state.rows >= minimumRows && !state.onboarding, 'Ressourcenliste');
+  if (sceneId === 'script_store') {
+    // Der geöffnete Store blendet die Liste aus. Die Zeilen bleiben im DOM, die Szene wartet auf den Store.
+    await waitForSidebar(driverPort, sessionId, (state) => !state.onboarding && /bookstack\.sh/.test(state.text), 'Script Store');
+  } else {
+    const minimumRows = sceneId === 'zeilenkonsole' || sceneId === 'floating_window' ? 6 : 3;
+    await waitForSidebar(driverPort, sessionId, (state) => state.rows >= minimumRows && !state.onboarding, 'Ressourcenliste');
+  }
   await sidebarCommand(driverPort, sessionId, { op: 'prepare' });
   if (sceneId === 'guest_backup_jobs') {
     let expanded = false;
@@ -840,9 +852,9 @@ print(bottom)
   return Number(probe.stdout.trim());
 }
 
-function normalizeHalf(inputPath, outputPath, { cropOnly = false, keepGuestJobs = false } = {}) {
+function normalizeHalf(inputPath, outputPath, { cropOnly = false, keepBottomCrop = false } = {}) {
   const rawHeight = Number(run('magick', ['identify', '-format', '%h', inputPath]).stdout.trim());
-  if (keepGuestJobs && rawHeight > HALF.height) {
+  if (keepBottomCrop && rawHeight > HALF.height) {
     // Voller Breite: Firefox-Kopf behalten und den Ausschnitt bis zu den Backup-Jobs legen.
     const header = 78;
     const bottom = Math.min(rawHeight - 1, contentBottom(inputPath) + 16);
@@ -1008,7 +1020,7 @@ async function main() {
         }
         normalizeHalf(raw, half, {
           cropOnly: scene.surface === 'floating',
-          keepGuestJobs: scene.id === 'guest_backup_jobs'
+          keepBottomCrop: scene.id === 'guest_backup_jobs' || scene.id === 'script_store'
         });
         halves[theme] = half;
         console.log(`[firefox-shots] ${scene.id} ${theme}`);

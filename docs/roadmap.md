@@ -4,6 +4,17 @@ This document outlines the planned features, improvements, and technical debt fo
 
 ## Shipped
 
+### v1.4.1: Surface finish
+- [x] **Script Store**: An opened store fills the surface. The detail stage uses the remaining height.
+- [x] **Settings density**: Inline settings and the options page use the same compact labeled fields as the Zeilenkonsole.
+- [x] **Onboarding**: Without a configured cluster, onboarding fills the side surface, the Floating Window, and the options page.
+
+### v1.4.0: Script Store, Zeilenkonsole, Firefox
+- [x] **Zeilenkonsole**: Dense rows with name, type, CPU, RAM, and disk. The Floating Window also shows ID, node, and IP.
+- [x] **Script Store**: Detail stage with one selected script, TOOLS filter, and Assisted Install that copies, opens the node shell, and pastes without Enter.
+- [x] **Firefox Desktop**: Same product from Firefox 140.0, with the Firefox-Sidebar as the default surface.
+- [x] **Settings and onboarding**: One settings surface on the side panel or Firefox-Sidebar, the Floating Window, and the options page.
+
 ### v1.2.0: Power Management
 - [x] **VM/LXC Controls**: Buttons for Start, Stop, Shutdown, Reboot, Pause, and Resume directly in the resource list.
 - [x] **Confirmation Dialogs**: Two-step in-extension confirmation for destructive actions, suppressible via global toggle.

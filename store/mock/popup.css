@@ -145,16 +145,27 @@ header {
     display: flex;
     min-height: 180px;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 6px;
     overflow: hidden;
 }
 
 .scripts-list {
     width: 132px;
     flex: none;
-    max-height: 220px;
     overflow-y: auto;
     border-right: 1px solid var(--border);
+}
+
+body.scripts-store-open .scripts-panel,
+body.scripts-store-open #scripts-body,
+body.scripts-store-open .scripts-store {
+    flex: 1;
+    min-height: 0;
+}
+
+body.scripts-store-open #main-view-content,
+body.scripts-store-open .search-container {
+    display: none;
 }
 
 .scripts-stage {
@@ -735,6 +746,18 @@ main {
 
 #header-alerts {
     padding: 0 16px;
+}
+
+#no-auth.onboarding-surface {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 0;
+}
+
+#no-auth.onboarding-surface h3,
+#no-auth.onboarding-surface p {
+    margin: 0;
 }
 
 .header-alert {

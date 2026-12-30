@@ -910,12 +910,33 @@ document.addEventListener('DOMContentLoaded', async () => {
         'inline-import-password'
     ]);
 
+    function syncOnboardingSurface() {
+        const active = !hasConfiguredCluster();
+        document.body.classList.toggle('onboarding-active', active);
+        if (active) document.body.classList.remove('scripts-store-open');
+    }
+
+    function syncScriptsStoreSurface() {
+        const open = Boolean(
+            hasConfiguredCluster() &&
+            scriptsPanel &&
+            !scriptsPanel.classList.contains('hidden') &&
+            scriptsBody &&
+            !scriptsBody.classList.contains('hidden') &&
+            !document.body.classList.contains('settings-view-active') &&
+            !document.body.classList.contains('onboarding-active')
+        );
+        document.body.classList.toggle('scripts-store-open', open);
+    }
+
     function setInlineViewMode(isSettingsView) {
         document.body.classList.toggle('settings-view-active', isSettingsView);
         inlineSettingsView.classList.toggle('hidden', !isSettingsView);
         mainViewContent.classList.toggle('hidden', isSettingsView);
         chrome.storage.local.set({ settingsViewOpen: Boolean(isSettingsView) }).catch(() => {});
         updateClusterTabsVisibility();
+        syncOnboardingSurface();
+        syncScriptsStoreSurface();
         if (!isSettingsView) {
             setInlineSettingsStatus('');
             scheduleAutoRefresh();
@@ -1841,6 +1862,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         setInlineSettingsStatus('Settings saved successfully!', 'success');
         noAuthOverlay.classList.add('hidden');
         scriptsPanel?.classList.remove('hidden');
+        syncOnboardingSurface();
+        syncScriptsStoreSurface();
         if (configuringFirstCluster) {
             await closeInlineSettingsView();
         }
@@ -1990,6 +2013,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         tagFiltersSection?.classList.add('hidden');
         noAuthOverlay.classList.remove('hidden');
         loadingOverlay.classList.add('hidden');
+        syncOnboardingSurface();
+        syncScriptsStoreSurface();
         renderClusterTabs();
         setInlineSettingsStatus(chrome.i18n.getMessage('resetSettingsSuccess') || 'Settings reset to defaults.', 'success');
         await closeInlineSettingsView();
@@ -2827,12 +2852,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         clusterTabs?.classList.add('hidden');
         loadingOverlay.classList.add('hidden');
         noAuthOverlay.classList.remove('hidden');
+        syncOnboardingSurface();
+        syncScriptsStoreSurface();
         if (stored.settingsViewOpen) openInlineSettingsView('restore');
         return;
     }
 
     searchContainer?.classList.remove('hidden');
     scriptsPanel?.classList.remove('hidden');
+    syncOnboardingSurface();
+    syncScriptsStoreSurface();
     renderClusterTabs();
     if (stored.settingsViewOpen) openInlineSettingsView('restore');
     await persistClusterContext();
@@ -2916,6 +2945,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             ? (chrome.i18n.getMessage('scriptsShow') || 'Show')
             : (chrome.i18n.getMessage('scriptsToggle') || 'Hide');
         await chrome.storage.local.set({ scriptsPanelCollapsed: hidden });
+        syncScriptsStoreSurface();
     });
 
     scriptsInstallBtn.addEventListener('click', async () => {

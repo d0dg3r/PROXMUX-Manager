@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.1] - 2026-12-30
+
+### Changed
+- An opened Script Store fills the surface. The detail stage uses the remaining height instead of a short panel above the resource list.
+- Settings on the side surface, the Floating Window, and the options page use the same compact labeled fields as the Zeilenkonsole.
+- Onboarding fills the surface until a cluster with URL and token is stored.
+
 ## [1.4.0] - 2026-12-30
 
 ### Added
