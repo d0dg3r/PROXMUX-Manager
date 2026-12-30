@@ -618,8 +618,11 @@ async function applySceneState(page, sceneId) {
     return;
   }
 
-  await page.waitForSelector('.resource-item');
   await page.waitForSelector('#cluster-tabs:not(.hidden)');
+  // Der geöffnete Script Store blendet die Ressourcenliste aus. Die Szene wartet deshalb auf den Store, nicht auf sichtbare Zeilen.
+  if (sceneId !== 'script_store') {
+    await page.waitForSelector('.resource-item');
+  }
 
   if (sceneId === 'zeilenkonsole' || sceneId === 'floating_window') {
     await page.waitForSelector('.row-cpu-value');

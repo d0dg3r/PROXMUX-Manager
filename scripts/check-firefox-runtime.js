@@ -746,6 +746,11 @@ async function main() {
     await sleep(1800);
     await request(driverPort, 'POST', `/session/${sessionId}/execute/sync`, {
       script: `
+        // Der offene Script Store blendet die Zeilen aus. SPICE braucht die sichtbare Gastzeile.
+        const body = document.getElementById('scripts-body');
+        if (body && !body.classList.contains('hidden')) {
+          document.getElementById('scripts-toggle-btn')?.click();
+        }
         const guest = [...document.querySelectorAll('.resource-item')].find((item) => (item.querySelector('.name')?.textContent || '').includes('check-web-01'));
         guest?.querySelector('.item-main')?.click();
         return Boolean(guest);

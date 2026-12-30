@@ -23,12 +23,14 @@
             </nav>
         </header>
 
-        <div id="no-auth" class="header-alert hidden">
+        <div id="no-auth" class="onboarding-surface hidden">
             <h3 data-i18n="noAuthTitle">Welcome to PROXMUX</h3>
             <p data-i18n="noAuthDesc">Please configure your API credentials.</p>
-            <button id="open-settings-overlay" type="button">Configure</button>
-            <button id="open-token-help-overlay" type="button">Token Setup Guide</button>
-            <button id="open-import-overlay" type="button">Import Settings</button>
+            <div class="onboarding-actions">
+                <button id="open-settings-overlay" type="button">Configure</button>
+                <button id="open-token-help-overlay" type="button">Token Setup Guide</button>
+                <button id="open-import-overlay" type="button">Import Settings</button>
+            </div>
         </div>
 
         <!-- General Tab -->
@@ -144,7 +146,7 @@
                 </div>
 
                 <div class="form-group separator">
-                    <h3 data-i18n="communityScriptsTitle">Proxmox VE Scripts</h3>
+                    <h3 data-i18n="communityScriptsTitle">Script Store</h3>
                 </div>
 
                 <div class="form-row">
@@ -346,7 +348,7 @@
             <div class="card about-card">
                 <img src="../store/proxmux_logo.png" alt="Logo" class="about-logo">
                 <h2>PROXMUX Manager</h2>
-                <p class="version">Version 1.4.0</p>
+                <p class="version">Version 1.4.1</p>
                 <p data-i18n="aboutProjectCredit">Created 2026 by d0dg3r (Joe Mild).</p>
                 <p data-i18n="aboutProjectHomage">This project is a tribute to Proxmox VE 0.9, first released on April 15, 2008 — and a small nod to the great milestones in computer history: Linux, Git, and Proxmox ;)</p>
                 <p>

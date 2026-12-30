@@ -1107,6 +1107,9 @@ test.describe('PROXMUX daily surface regressions', () => {
 
     await expect(page.locator('#no-auth')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Configure' })).toBeVisible();
+    const box = await page.locator('#no-auth').boundingBox();
+    const viewport = page.viewportSize();
+    expect((box?.y || 0) + (box?.height || 0)).toBeGreaterThan((viewport?.height || 0) - 32);
   });
 
   test('options ssh export format survives leaving settings', async ({ page }) => {
@@ -1564,5 +1567,183 @@ test.describe('PROXMUX daily surface regressions', () => {
     await row.locator('.spice').click();
     await expect.poll(async () => page.evaluate(() => window.__downloadOpens)).toEqual([1]);
     await expect(page.locator('#spice-open-btn')).toHaveCount(0);
+  });
+
+  test('opened script store fills the surface and hides the resource list', async ({ page }) => {
+    await openPopup(page, {
+      storage: baseStorage({
+        scriptsPanelCollapsed: false,
+        communityScriptsCatalogCacheV1: {
+          source: 'fixture',
+          updatedAt: Date.now(),
+          schemaVersion: 2,
+          scripts: [{
+            slug: 'docker',
+            name: 'Docker',
+            type: 'ct',
+            uiType: 'ct',
+            description: 'Docker',
+            installUrl: 'https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/ct/docker.sh',
+            scriptPath: 'ct/docker.sh'
+          }]
+        }
+      }),
+      resourcesByHost: {
+        'pve-prod-01.lan': [
+          { type: 'node', node: 'pve-prod-01', status: 'online', cpu: 0.1, mem: 1, maxmem: 2 },
+          runningGuest
+        ]
+      }
+    });
+
+    await expect(page.locator('#scripts-stage')).toBeVisible();
+    await expect(page.locator('#scripts-search-input')).toBeVisible();
+    await expect(page.locator('#scripts-type-filters')).toBeVisible();
+    await expect(page.locator('#resource-list')).toBeHidden();
+    const stage = await page.locator('.scripts-store').boundingBox();
+    const viewport = page.viewportSize();
+    expect((stage?.y || 0) + (stage?.height || 0)).toBeGreaterThan((viewport?.height || 0) - 72);
+    expect(stage?.height || 0).toBeGreaterThan(240);
+
+    await page.click('#scripts-toggle-btn');
+    await expect(page.locator('#resource-list')).toBeVisible();
+    await expect(page.locator('[data-id="vm-production-201"]')).toBeVisible();
+  });
+
+  test('opened script store fills the floating window and keeps search and filters', async ({ page }) => {
+    await openPopup(page, {
+      view: 'floating',
+      storage: baseStorage({
+        scriptsPanelCollapsed: false,
+        communityScriptsCatalogCacheV1: {
+          source: 'fixture',
+          updatedAt: Date.now(),
+          schemaVersion: 2,
+          scripts: [{
+            slug: 'docker',
+            name: 'Docker',
+            type: 'ct',
+            uiType: 'ct',
+            description: 'Docker',
+            installUrl: 'https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/ct/docker.sh',
+            scriptPath: 'ct/docker.sh'
+          }]
+        }
+      }),
+      resourcesByHost: {
+        'pve-prod-01.lan': [
+          { type: 'node', node: 'pve-prod-01', status: 'online', cpu: 0.1, mem: 1, maxmem: 2 },
+          runningGuest
+        ]
+      }
+    });
+
+    await expect(page.locator('body')).toHaveClass(/view-floating/);
+    await expect(page.locator('#scripts-stage')).toBeVisible();
+    await expect(page.locator('#resource-list')).toBeHidden();
+    await expect(page.locator('#scripts-search-input')).toBeVisible();
+    await expect(page.locator('#scripts-type-filters')).toBeVisible();
+    const floatingStage = await page.locator('.scripts-store').boundingBox();
+    const floatingViewport = page.viewportSize();
+    expect((floatingStage?.y || 0) + (floatingStage?.height || 0)).toBeGreaterThan((floatingViewport?.height || 0) - 72);
+    expect(floatingStage?.height || 0).toBeGreaterThan(240);
+  });
+
+  test('onboarding fills the surface until a cluster is configured', async ({ page }) => {
+    await openPopup(page, {
+      storage: baseStorage({
+        clusters: {},
+        activeClusterId: null,
+        activeClusterTabId: null
+      }),
+      resourcesByHost: {}
+    });
+
+    await expect(page.locator('#no-auth')).toBeVisible();
+    await expect(page.locator('#resource-list')).toBeHidden();
+    await expect(page.locator('#open-settings-overlay')).toBeVisible();
+    await expect(page.locator('#open-token-help-overlay')).toBeVisible();
+    await expect(page.locator('#open-import-overlay')).toBeVisible();
+    const box = await page.locator('#no-auth').boundingBox();
+    expect(box?.height || 0).toBeGreaterThan(280);
+  });
+
+  test('onboarding fills the floating window until a cluster is configured', async ({ page }) => {
+    await openPopup(page, {
+      view: 'floating',
+      storage: baseStorage({
+        clusters: {},
+        activeClusterId: null,
+        activeClusterTabId: null
+      }),
+      resourcesByHost: {}
+    });
+
+    await expect(page.locator('body')).toHaveClass(/view-floating/);
+    await expect(page.locator('#no-auth')).toBeVisible();
+    await expect(page.locator('#resource-list')).toBeHidden();
+    const floatingBox = await page.locator('#no-auth').boundingBox();
+    expect(floatingBox?.height || 0).toBeGreaterThan(280);
+  });
+
+  test('settings stay as dense as the zeilenkonsole', async ({ page }) => {
+    await openPopup(page, {
+      storage: baseStorage(),
+      resourcesByHost: {
+        'pve-prod-01.lan': [
+          { type: 'node', node: 'pve-prod-01', status: 'online', cpu: 0.1, mem: 1, maxmem: 2 }
+        ]
+      }
+    });
+
+    await page.click('#display-settings-btn');
+    const inline = await page.locator('.inline-settings-card').evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { radius: parseFloat(style.borderRadius) || 0, shadow: style.boxShadow };
+    });
+    expect(inline.radius).toBeLessThanOrEqual(8);
+    expect(inline.shadow === 'none' || inline.shadow === '').toBeTruthy();
+  });
+
+  test('floating window settings stay as dense as the zeilenkonsole', async ({ page }) => {
+    await openPopup(page, {
+      view: 'floating',
+      storage: baseStorage({ settingsViewOpen: true }),
+      resourcesByHost: {
+        'pve-prod-01.lan': [
+          { type: 'node', node: 'pve-prod-01', status: 'online', cpu: 0.1, mem: 1, maxmem: 2 }
+        ]
+      }
+    });
+
+    await expect(page.locator('body')).toHaveClass(/view-floating/);
+    await expect(page.locator('#inline-settings-view')).toBeVisible();
+    const floatingInline = await page.locator('.inline-settings-card').evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { radius: parseFloat(style.borderRadius) || 0, shadow: style.boxShadow };
+    });
+    expect(floatingInline.radius).toBeLessThanOrEqual(8);
+    expect(floatingInline.shadow === 'none' || floatingInline.shadow === '').toBeTruthy();
+  });
+
+  test('options settings stay as dense as the zeilenkonsole', async ({ page }) => {
+    await openPopup(page, {
+      pagePath: '/options/options.html',
+      storage: baseStorage(),
+      resourcesByHost: {}
+    });
+
+    await expect(page.getByRole('heading', { name: 'Script Store' })).toBeVisible();
+    const optionsCard = await page.locator('.card').first().evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        radius: parseFloat(style.borderRadius) || 0,
+        shadow: style.boxShadow,
+        padding: parseFloat(style.paddingTop) || 0
+      };
+    });
+    expect(optionsCard.radius).toBeLessThanOrEqual(8);
+    expect(optionsCard.shadow === 'none' || optionsCard.shadow === '').toBeTruthy();
+    expect(optionsCard.padding).toBeLessThanOrEqual(16);
   });
 });

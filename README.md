@@ -146,6 +146,12 @@ See [PRIVACY.md](PRIVACY.md), [PRIVACY_DE.md](PRIVACY_DE.md), and [SECURITY.md](
   - `store/firefox_screenshot_04_onboarding_1280x800.png`
   - `store/firefox_screenshot_05_floating_window_1280x800.png`
 
+## What's New in v1.4.1
+
+- **Script Store**: Opening the store fills the surface. The detail stage uses the remaining height.
+- **Settings**: Inline settings and the options page use the same compact labeled fields as the Zeilenkonsole.
+- **Onboarding**: Without a configured cluster, the entry surface fills the side panel, the Firefox-Sidebar, the Floating Window, and the options page.
+
 ## What's New in v1.4.0
 
 - **Firefox Desktop**: The same product runs in Firefox Desktop from 140.0. The toolbar opens the Firefox-Sidebar. Chrome keeps the Side Panel and the Floating Window.
