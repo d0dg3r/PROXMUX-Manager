@@ -219,10 +219,10 @@
         "message": "Abschluss..."
     },
     "communityScriptsTitle": {
-        "message": "Proxmox VE Scripts"
+        "message": "Script Store"
     },
     "scriptsHint": {
-        "message": "Waehle ein Skript aus, kopiere den Befehl, oeffne die Node-Shell und fuege automatisch ein."
+        "message": "Ein Script in der Leiste öffnen. Die Detailbühne zeigt die Seite. Ohne Auswahl bleibt Assisted Install gesperrt."
     },
     "scriptsSearchPlaceholder": {
         "message": "Skripte suchen..."
@@ -237,7 +237,7 @@
         "message": "Einblenden"
     },
     "scriptsInstallAction": {
-        "message": "Kopieren + Auto-Einfuegen + Shell oeffnen"
+        "message": "Assisted Install"
     },
     "scriptsLoading": {
         "message": "Skriptkatalog wird geladen..."
@@ -859,5 +859,26 @@
     },
     "scriptsStageHide": {
         "message": "Verdecken"
+    },
+    "scriptsStageOs": {
+        "message": "OS"
+    },
+    "scriptsStageArch": {
+        "message": "Architektur"
+    },
+    "scriptsStageCpu": {
+        "message": "CPU"
+    },
+    "scriptsStageRam": {
+        "message": "RAM"
+    },
+    "scriptsStageDisk": {
+        "message": "Disk"
+    },
+    "scriptsStageWebsite": {
+        "message": "Website"
+    },
+    "scriptsStageNoCredentials": {
+        "message": "Keine Startzugänge auf der Seite."
     }
 }

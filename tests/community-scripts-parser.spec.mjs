@@ -15,7 +15,9 @@ const {
   parseJsonCatalog,
   __testFetchGitHubCatalog,
   getCommunityScriptsCatalog,
-  __testParseGuideFromHtml
+  __testParseGuideFromHtml,
+  __testParseScriptStorePage,
+  __testPageBelongsToScript
 } = mod;
 
 test('normalizes GitHub tree into deterministic catalog records', async () => {
@@ -175,4 +177,70 @@ test('parses guide details and install methods from script page html', async () 
   expect(guide.installMethods[0]?.cpu).toBe('4');
   expect(guide.installMethods[0]?.ram).toBe('6144');
   expect(guide.installMethods[0]?.hdd).toBe('20');
+});
+
+test('parses opened script page fields and hides nothing the page supplies', async () => {
+  const html = `
+    <html><head>
+      <meta name="description" content="BookStack is a documentation platform.">
+      <meta property="og:title" content="BookStack | Community Scripts">
+    </head><body>
+      <h1>BookStack</h1>
+      <h2>About</h2>
+      <p>BookStack is a documentation platform.</p>
+      <dt>Category</dt><dd><a href="/categories?category=documents">Documents &amp; Notes</a></dd>
+      <span data-slot="badge">Container</span>
+      <span data-slot="badge">Updateable</span>
+      <span data-slot="badge">x86-64 · ARM64</span>
+      <img class="script-logo" srcSet="/_next/image?url=https%3A%2F%2Fcdn.jsdelivr.net%2Fgh%2Fselfhst%2Ficons%40main%2Fwebp%2Fbookstack.webp&amp;w=64&amp;q=75 1x">
+      <script>{"default_user":"admin@admin.com","default_passwd":"page-secret","website":"https://www.bookstackapp.com/","screenshots":[{"url":"https://db.community-scripts.org/files/bookstack.png"}],"install_methods":[{"resources":{"cpu":1,"hdd":4,"os":"Debian","ram":1024,"version":"13"}}],"releases":[{"tag_name":"v26.12.1","name":"BookStack v26.12.1"}]}</script>
+    </body></html>
+  `;
+  const page = __testParseScriptStorePage(html, 'bookstack');
+  expect(page.name).toBe('BookStack');
+  expect(page.about).toBe('BookStack is a documentation platform.');
+  expect(page.about).not.toContain('page-secret');
+  expect(page.category).toContain('Documents & Notes');
+  expect(page.logoUrl).toBe('https://cdn.jsdelivr.net/gh/selfhst/icons@main/webp/bookstack.webp');
+  expect(page.screenshots).toEqual(['https://db.community-scripts.org/files/bookstack.png']);
+  expect(page.resources[0]).toMatchObject({ os: 'Debian 13', cpu: '1', ram: '1024', disk: '4' });
+  expect(page.architecture).toContain('ARM64');
+  expect(page.website).toBe('https://www.bookstackapp.com/');
+  expect(page.updateNote).toContain('v26.12.1');
+  expect(page.badges).toEqual(['Container', 'Updateable', 'x86-64 · ARM64']);
+  expect(page.credentials).toEqual({ user: 'admin@admin.com', password: 'page-secret' });
+});
+
+test('about stops before visible start credentials when the page has no later heading', async () => {
+  const html = `
+    <html><body>
+      <h1>Docker</h1>
+      <p>ct/docker.sh</p>
+      <h2>About</h2>
+      <p>Docker runs containers on the host.</p>
+      <dt>Category</dt><dd><a href="/categories">Containers</a></dd>
+      <span data-slot="badge">Container</span>
+      <span data-default-user>root</span>
+      <span data-default-passwd>page-secret</span>
+    </body></html>
+  `;
+  const page = __testParseScriptStorePage(html, 'docker');
+  expect(page.about).toBe('Docker runs containers on the host.');
+  expect(page.about).not.toContain('page-secret');
+  expect(page.about).not.toContain('Containers');
+  expect(page.credentials).toEqual({ user: 'root', password: 'page-secret' });
+});
+
+test('a page that names another tree file does not match the catalog script', async () => {
+  const html = '<html><body><h1>Dockge</h1><a href="https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/tools/addon/dockge.sh">install</a></body></html>';
+  expect(__testPageBelongsToScript(html, {
+    slug: 'dockge',
+    guideSlug: 'dockge',
+    scriptPath: 'ct/dockge.sh'
+  })).toBeFalsy();
+  expect(__testPageBelongsToScript(html, {
+    slug: 'dockge-tools',
+    guideSlug: 'dockge',
+    scriptPath: 'tools/addon/dockge.sh'
+  })).toBeTruthy();
 });

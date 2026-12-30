@@ -2170,7 +2170,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         const keyByType = {
             ct: 'scriptsTypeCt',
             vm: 'scriptsTypeVm',
-            turnkey: 'scriptsTypeTurnkey'
+            turnkey: 'scriptsTypeTurnkey',
+            alpine: 'scriptsTypeAlpine',
+            tools: 'scriptsTypeTools'
         };
         const message = chrome.i18n.getMessage(keyByType[type] || 'scriptsTypeCt');
         return message || (type || 'ct').toUpperCase();
@@ -2288,6 +2290,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     let scriptStageToken = 0;
     let scriptStageRevealed = false;
+    let scriptStagePage = null;
+    let scriptStagePageSlug = '';
 
     function syncScriptsInstallButton() {
         if (!scriptsInstallBtn) return;
@@ -2317,63 +2321,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     function clearScriptSelection() {
         selectedScriptSlugs = new Set();
         scriptStageRevealed = false;
+        scriptStagePage = null;
+        scriptStagePageSlug = '';
         syncScriptsInstallButton();
         persistSelectedScriptSlug().catch(() => {});
     }
 
-    async function renderScriptStage() {
-        if (!scriptsStage) return;
-        const slug = [...selectedScriptSlugs][0];
-        const script = scriptsCatalog.find((entry) => entry.slug === slug);
-        syncScriptsInstallButton();
-        if (!script) {
-            scriptsStage.innerHTML = `<p>${chrome.i18n.getMessage('scriptsStageEmpty') || 'No script selected. Assisted Install stays locked.'}</p>`;
-            return;
-        }
+    function scriptFileName(script) {
+        return String(script?.scriptPath || script?.slug || '').split('/').pop() || String(script?.slug || '');
+    }
 
-        const token = ++scriptStageToken;
-        let command = '';
-        try {
-            command = buildInstallCommandForScript(script);
-        } catch (_error) {
-            command = '';
-        }
-        const fileName = String(script.scriptPath || script.slug || '').split('/').pop();
-        scriptsStage.innerHTML = `
-            <div class="scripts-stage-head">
-                <strong>${escapeHtml(script.name || fileName)}</strong>
-                <button type="button" id="scripts-stage-close" class="scripts-btn ghost">${chrome.i18n.getMessage('scriptsStageClose') || 'Close'}</button>
-            </div>
-            <p>${escapeHtml(script.scriptPath || '')} · ${escapeHtml(scriptTypeLabel(script.uiType === 'tools-group' ? 'tools' : script.uiType))}</p>
-            <p>${chrome.i18n.getMessage('scriptsStageLoading') || 'Loading page...'}</p>
-            ${command ? `<code class="scripts-stage-command">${escapeHtml(command)}</code>` : ''}
-        `;
-        scriptsStage.querySelector('#scripts-stage-close')?.addEventListener('click', () => {
-            clearScriptSelection();
-            renderScriptsList();
-        });
+    function scriptRailType(script) {
+        if (script?.uiGroup === 'lxc-alpine') return scriptTypeLabel('alpine');
+        if (script?.uiType === 'tools-group' || script?.toolsGroup) return scriptTypeLabel('tools');
+        return scriptTypeLabel(script?.uiType || script?.type || 'ct');
+    }
 
-        const page = await loadScriptStorePage(script, { ttlHours: settings.communityScriptsCacheTtlHours || 12 });
-        if (token !== scriptStageToken || ![...selectedScriptSlugs].includes(script.slug)) return;
-
-        const missing = !page.matched;
-        const about = missing ? '' : (page.about || '');
-        const credentials = missing ? { user: '', password: '' } : (page.credentials || { user: '', password: '' });
-        const secretText = credentials.password
-            ? (scriptStageRevealed ? credentials.password : '••••••••')
-            : '';
-        scriptsStage.innerHTML = `
-            <div class="scripts-stage-head">
-                <strong>${escapeHtml(script.name || fileName)}</strong>
-                <button type="button" id="scripts-stage-close" class="scripts-btn ghost">${chrome.i18n.getMessage('scriptsStageClose') || 'Close'}</button>
-            </div>
-            <p>${escapeHtml(script.scriptPath || '')} · ${escapeHtml(String(script.scriptPath || '').split('/').pop())}</p>
-            ${missing ? `<p>${chrome.i18n.getMessage('scriptsStageMissing') || 'Details are missing. The tree entry stays, and the command comes from the tree.'}</p>` : ''}
-            ${about ? `<p>${escapeHtml(about)}</p>` : ''}
-            ${credentials.password ? `<p>${chrome.i18n.getMessage('scriptsStageCredentials') || 'Start credentials'} ${escapeHtml(credentials.user || '')} / <strong id="scripts-credentials-value">${escapeHtml(secretText)}</strong> <button type="button" id="scripts-credentials-reveal" class="scripts-btn ghost">${scriptStageRevealed ? (chrome.i18n.getMessage('scriptsStageHide') || 'Hide') : (chrome.i18n.getMessage('scriptsStageReveal') || 'Reveal')}</button></p>` : ''}
-            ${script.installUrl ? `<p>${escapeHtml(script.installUrl)}</p>` : ''}
-            ${command ? `<code class="scripts-stage-command">${escapeHtml(command)}</code>` : ''}
-        `;
+    function bindScriptStageChrome() {
         scriptsStage.querySelector('#scripts-stage-close')?.addEventListener('click', () => {
             clearScriptSelection();
             renderScriptsList();
@@ -2382,6 +2346,90 @@ document.addEventListener('DOMContentLoaded', async () => {
             scriptStageRevealed = !scriptStageRevealed;
             renderScriptStage();
         });
+    }
+
+    function renderScriptStageDetails(script, page, command) {
+        const fileName = scriptFileName(script);
+        const missing = !page?.matched;
+        const title = !missing && page.name ? page.name : fileName;
+        const credentials = missing ? { user: '', password: '' } : (page.credentials || { user: '', password: '' });
+        const secretText = credentials.password
+            ? (scriptStageRevealed ? credentials.password : '••••••••')
+            : '';
+        const badges = missing ? [] : (page.badges || []);
+        const resources = missing ? [] : (page.resources || []);
+        const screenshots = missing ? [] : (page.screenshots || []);
+        const resourceHtml = resources.map((entry) => {
+            const bits = [
+                entry.os ? `${chrome.i18n.getMessage('scriptsStageOs') || 'OS'} ${entry.os}` : '',
+                entry.cpu ? `${chrome.i18n.getMessage('scriptsStageCpu') || 'CPU'} ${entry.cpu}` : '',
+                entry.ram ? `${chrome.i18n.getMessage('scriptsStageRam') || 'RAM'} ${entry.ram}` : '',
+                entry.disk ? `${chrome.i18n.getMessage('scriptsStageDisk') || 'Disk'} ${entry.disk}` : ''
+            ].filter(Boolean);
+            return bits.length ? `<p class="scripts-stage-meta">${escapeHtml(bits.join(' · '))}</p>` : '';
+        }).join('');
+        scriptsStage.innerHTML = `
+            <div class="scripts-stage-head">
+                <strong>${escapeHtml(title)}</strong>
+                <button type="button" id="scripts-stage-close" class="scripts-btn ghost">${chrome.i18n.getMessage('scriptsStageClose') || 'Close'}</button>
+            </div>
+            <p class="scripts-stage-meta">${escapeHtml(script.scriptPath || fileName)} · ${escapeHtml(scriptRailType(script))}${!missing && page.category ? ` · ${escapeHtml(page.category)}` : ''}</p>
+            ${badges.length ? `<div class="scripts-stage-badges">${badges.map((badge) => `<span>${escapeHtml(badge)}</span>`).join('')}</div>` : ''}
+            ${missing ? `<p class="scripts-stage-missing">${chrome.i18n.getMessage('scriptsStageMissing') || 'Details are missing. The tree entry stays, and the command comes from the tree.'}</p>` : ''}
+            ${!missing && (page.logoUrl || page.about) ? `<div class="scripts-stage-about">${page.logoUrl ? `<img class="scripts-stage-logo" src="${escapeHtml(page.logoUrl)}" alt="">` : ''}${page.about ? `<p>${escapeHtml(page.about)}</p>` : ''}</div>` : ''}
+            ${screenshots.length ? `<div class="scripts-stage-shots">${screenshots.map((url) => `<img src="${escapeHtml(url)}" alt="">`).join('')}</div>` : ''}
+            ${!missing && page.architecture ? `<p class="scripts-stage-meta">${escapeHtml(chrome.i18n.getMessage('scriptsStageArch') || 'Architecture')} ${escapeHtml(page.architecture)}</p>` : ''}
+            ${resourceHtml}
+            ${!missing && page.website ? `<p class="scripts-stage-meta">${escapeHtml(chrome.i18n.getMessage('scriptsStageWebsite') || 'Website')} ${escapeHtml(page.website)}</p>` : ''}
+            ${!missing && page.updateNote ? `<p class="scripts-stage-meta">${escapeHtml(page.updateNote)}</p>` : ''}
+            ${!missing && (credentials.user || credentials.password) ? `<div class="scripts-stage-secret"><span>${escapeHtml(chrome.i18n.getMessage('scriptsStageCredentials') || 'Start credentials')} ${escapeHtml(credentials.user || '')}${credentials.password ? ' / ' : ''}</span>${credentials.password ? `<strong id="scripts-credentials-value">${escapeHtml(secretText)}</strong> <button type="button" id="scripts-credentials-reveal" class="scripts-btn ghost">${scriptStageRevealed ? (chrome.i18n.getMessage('scriptsStageHide') || 'Hide') : (chrome.i18n.getMessage('scriptsStageReveal') || 'Reveal')}</button>` : ''}</div>` : ''}
+            ${!missing && !credentials.user && !credentials.password ? `<p class="scripts-stage-meta">${escapeHtml(chrome.i18n.getMessage('scriptsStageNoCredentials') || 'No start credentials on the page.')}</p>` : ''}
+            ${script.installUrl ? `<p class="scripts-stage-meta">${escapeHtml(script.installUrl)}</p>` : ''}
+            ${command ? `<code class="scripts-stage-command">${escapeHtml(command)}</code>` : ''}
+        `;
+        bindScriptStageChrome();
+    }
+
+    async function renderScriptStage() {
+        if (!scriptsStage) return;
+        const slug = [...selectedScriptSlugs][0];
+        const script = scriptsCatalog.find((entry) => entry.slug === slug);
+        syncScriptsInstallButton();
+        if (!script) {
+            scriptsStage.innerHTML = `<p class="scripts-stage-empty">${chrome.i18n.getMessage('scriptsStageEmpty') || 'No script selected. Assisted Install stays locked.'}</p>`;
+            return;
+        }
+
+        let command = '';
+        try {
+            command = buildInstallCommandForScript(script);
+        } catch (_error) {
+            command = '';
+        }
+
+        if (scriptStagePage && scriptStagePageSlug === script.slug) {
+            renderScriptStageDetails(script, scriptStagePage, command);
+            return;
+        }
+
+        const token = ++scriptStageToken;
+        const fileName = scriptFileName(script);
+        scriptsStage.innerHTML = `
+            <div class="scripts-stage-head">
+                <strong>${escapeHtml(fileName)}</strong>
+                <button type="button" id="scripts-stage-close" class="scripts-btn ghost">${chrome.i18n.getMessage('scriptsStageClose') || 'Close'}</button>
+            </div>
+            <p class="scripts-stage-meta">${escapeHtml(script.scriptPath || '')} · ${escapeHtml(scriptRailType(script))}</p>
+            <p>${chrome.i18n.getMessage('scriptsStageLoading') || 'Loading page...'}</p>
+            ${command ? `<code class="scripts-stage-command">${escapeHtml(command)}</code>` : ''}
+        `;
+        bindScriptStageChrome();
+
+        const page = await loadScriptStorePage(script, { ttlHours: settings.communityScriptsCacheTtlHours || 12 });
+        if (token !== scriptStageToken || ![...selectedScriptSlugs].includes(script.slug)) return;
+        scriptStagePage = page;
+        scriptStagePageSlug = script.slug;
+        renderScriptStageDetails(script, page, command);
     }
 
     function renderScriptsList() {
@@ -2399,100 +2447,33 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        const nonTools = filtered.filter(script => script.uiType !== 'tools-group');
-        const tools = filtered.filter(script => script.uiType === 'tools-group');
-        const alpine = nonTools.filter(script => script.uiGroup === 'lxc-alpine');
-        const regularNonTools = nonTools.filter(script => script.uiGroup !== 'lxc-alpine');
-        const toolsByGroup = new Map();
-        tools.forEach(script => {
-            const group = script.toolsGroup || 'misc';
-            if (!toolsByGroup.has(group)) toolsByGroup.set(group, []);
-            toolsByGroup.get(group).push(script);
-        });
-
-        const orderedGroups = ['addon', 'pve', 'copy-data'].filter(group => toolsByGroup.has(group));
-        const renderOrder = [
-            ...regularNonTools,
-            ...(alpine.length ? [{ __groupHeader: true, group: 'lxc-alpine' }] : []),
-            ...alpine,
-            ...orderedGroups.flatMap(group => {
-                const marker = { __groupHeader: true, group };
-                return [marker, ...(toolsByGroup.get(group) || [])];
-            })
-        ];
-
-        renderOrder.forEach(script => {
-            if (script.__groupHeader) {
-                const header = document.createElement('div');
-                header.className = 'scripts-group-header';
-                header.textContent = scriptsGroupLabel(script.group);
-                scriptsList.appendChild(header);
-                return;
-            }
-
-            const row = document.createElement('label');
+        filtered.forEach((script) => {
+            const row = document.createElement('button');
+            row.type = 'button';
             row.className = 'script-row';
-            row.setAttribute('for', `script-${script.slug}`);
+            row.id = `script-${script.slug}`;
+            row.setAttribute('aria-current', selectedScriptSlugs.has(script.slug) ? 'true' : 'false');
 
-            const rowMain = document.createElement('div');
-            rowMain.className = 'script-row-main';
+            const file = document.createElement('span');
+            file.className = 'script-file';
+            file.textContent = scriptFileName(script);
 
-            const checkbox = document.createElement('input');
-            checkbox.type = 'checkbox';
-            checkbox.id = `script-${script.slug}`;
-            checkbox.checked = selectedScriptSlugs.has(script.slug);
-            checkbox.addEventListener('change', async () => {
-                if (checkbox.checked) {
-                    selectedScriptSlugs = new Set([script.slug]);
-                    persistSelectedScriptSlug().catch(() => {});
-                    try {
-                        if (!scriptDetailsCache.has(script.slug)) {
-                            const details = await getCommunityScriptDetails(script.slug, { ttlHours: settings.communityScriptsCacheTtlHours || 12 });
-                            scriptDetailsCache.set(script.slug, { ...script, ...details });
-                        }
-                    } catch (_error) {
-                        // Keep base item in selection even if details fetch fails.
-                    }
-                } else {
-                    selectedScriptSlugs.delete(script.slug);
-                    persistSelectedScriptSlug().catch(() => {});
+            const badge = document.createElement('span');
+            badge.className = `script-type-badge type-${script.uiGroup === 'lxc-alpine' ? 'alpine' : (script.uiType === 'tools-group' ? 'tools' : script.uiType)}`;
+            badge.textContent = scriptRailType(script);
+
+            row.appendChild(file);
+            row.appendChild(badge);
+            row.addEventListener('click', () => {
+                selectedScriptSlugs = new Set([script.slug]);
+                scriptStageRevealed = false;
+                if (scriptStagePageSlug !== script.slug) {
+                    scriptStagePage = null;
+                    scriptStagePageSlug = '';
                 }
+                persistSelectedScriptSlug().catch(() => {});
                 renderScriptsList();
             });
-
-            const info = document.createElement('div');
-            info.className = 'script-info';
-
-            const titleRow = document.createElement('div');
-            titleRow.className = 'script-title-row';
-
-            const title = document.createElement('div');
-            title.className = 'script-title';
-            title.textContent = script.name;
-
-            titleRow.appendChild(title);
-            if (script.uiType !== 'tools-group') {
-                const badge = document.createElement('span');
-                badge.className = `script-type-badge type-${script.uiType}`;
-                badge.textContent = scriptTypeLabel(script.uiType);
-                titleRow.appendChild(badge);
-            }
-            info.appendChild(titleRow);
-
-            rowMain.appendChild(checkbox);
-            rowMain.appendChild(info);
-            row.appendChild(rowMain);
-
-            const guideButton = document.createElement('button');
-            guideButton.type = 'button';
-            guideButton.className = 'scripts-btn ghost script-guide-btn';
-            guideButton.textContent = chrome.i18n.getMessage('scriptsGuideOpen') || 'Guide';
-            guideButton.addEventListener('click', async (event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                await showScriptGuide(script);
-            });
-            row.appendChild(guideButton);
             scriptsList.appendChild(row);
         });
         renderScriptStage();

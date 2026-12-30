@@ -40,6 +40,7 @@ const CLUSTERS = [
 ];
 
 const SCRIPT_STORE_SCRIPTS = [
+  { slug: 'bookstack', guideSlug: 'bookstack', name: 'BookStack', description: 'BookStack script.', type: 'ct', installUrl: 'https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/ct/bookstack.sh', scriptPath: 'ct/bookstack.sh' },
   { slug: 'docker', guideSlug: 'docker', name: 'Docker', description: 'Docker script.', type: 'ct', installUrl: 'https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/ct/docker.sh', scriptPath: 'ct/docker.sh' },
   { slug: 'nginx', guideSlug: 'nginx', name: 'Nginx', description: 'Nginx script.', type: 'ct', installUrl: 'https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/ct/nginx.sh', scriptPath: 'ct/nginx.sh' },
   { slug: 'debian', guideSlug: 'debian', name: 'Debian', description: 'Debian VM script.', type: 'vm', installUrl: 'https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/vm/debian.sh', scriptPath: 'vm/debian.sh' },
@@ -151,20 +152,40 @@ const FRAME_SCRIPT = `
         return;
       }
       if (cmd.op === 'script') {
-        const checkbox = doc().getElementById('script-docker');
-        if (checkbox && !checkbox.checked) {
-          checkbox.click();
-          if (!checkbox.checked) {
-            checkbox.checked = true;
-            checkbox.dispatchEvent(new content.Event('change', { bubbles: true }));
-          }
+        const row = doc().getElementById('script-bookstack');
+        if (row && row.getAttribute('aria-current') !== 'true') {
+          row.click();
         }
-        reply({ ok: Boolean(checkbox && checkbox.checked) });
+        // Der Klick baut die Leiste neu. Der alte Knopf bleibt danach abgetrennt.
+        const current = doc().getElementById('script-bookstack');
+        reply({ ok: Boolean(current && current.getAttribute('aria-current') === 'true') });
+        return;
+      }
+      if (cmd.op === 'script-images') {
+        const images = Array.from(doc().querySelectorAll('#scripts-stage img'));
+        reply({
+          ok: true,
+          count: images.length,
+          pending: images.filter((img) => !img.complete).length,
+          broken: images.filter((img) => img.complete && img.naturalWidth === 0).length
+        });
         return;
       }
       if (cmd.op === 'scroll-script') {
-        doc().getElementById('scripts-stage')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-        reply({ ok: true });
+        doc().getElementById('session-banner')?.classList.add('hidden');
+        doc().querySelector('.session-banner')?.classList.add('hidden');
+        const main = doc().getElementById('main-view-content');
+        const reveal = doc().getElementById('scripts-credentials-reveal');
+        const install = doc().getElementById('scripts-install-btn');
+        const target = reveal || install || doc().getElementById('scripts-stage');
+        if (main && target) {
+          const mainRect = main.getBoundingClientRect();
+          const targetRect = target.getBoundingClientRect();
+          if (targetRect.bottom > mainRect.bottom - 8) {
+            main.scrollTop += targetRect.bottom - mainRect.bottom + 16;
+          }
+        }
+        reply({ ok: Boolean(target) });
         return;
       }
       if (cmd.op === 'floating') {
@@ -649,19 +670,25 @@ async function showScene(driverPort, sessionId, popupUrl, sceneId, theme) {
     await sleep(250);
   }
   if (sceneId === 'script_store') {
-    await waitForSidebar(driverPort, sessionId, (state) => /Docker/.test(state.text), 'Script Store');
+    await waitForSidebar(driverPort, sessionId, (state) => /bookstack\.sh/.test(state.text), 'Script Store');
     await sidebarCommand(driverPort, sessionId, { op: 'script' });
     const stage = await waitForSidebar(
       driverPort,
       sessionId,
-      (state) => state.stage.includes('ct/docker.sh') && !/hidden-start-secret|screenshot-secret/.test(state.stage),
+      (state) => state.stage.includes('ct/bookstack.sh') && /Start credentials/.test(state.stage) && /•{4,}/.test(state.stage),
       'Script-Details'
     );
-    if (!/Reveal|Hide/.test(stage.stage) && /Start credentials/.test(stage.stage) === false) {
-      // Die Bühne darf Startzugänge zeigen, aber nur verdeckt.
-    }
-    if (/Start credentials/.test(stage.stage) && !/\*{4,}|•{4,}/.test(stage.stage)) {
+    if (!/Reveal|Hide/.test(stage.stage)) {
       throw new Error('Startzugänge sind nicht verdeckt.');
+    }
+    let images = null;
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      images = await sidebarCommand(driverPort, sessionId, { op: 'script-images' });
+      if (images.count > 0 && images.pending === 0 && images.broken === 0) break;
+      await sleep(250);
+    }
+    if (!images || images.count < 1 || images.pending || images.broken) {
+      throw new Error(`Script-Bilder nicht geladen: ${JSON.stringify(images)}`);
     }
     await sidebarCommand(driverPort, sessionId, { op: 'scroll-script' });
     await sleep(250);
