@@ -84,7 +84,8 @@ test.describe('PROXMUX Popup (Mock Environment)', () => {
     expect(popupSource).not.toContain('Input.dispatchKeyEvent');
     expect(popupSource).not.toContain('Input.insertText');
     expect(popupSource).toContain('activePasteFlows');
-    expect(popupSource).toContain('AUTO_PASTE_TIMEOUT_MS = 1500');
+    expect(popupSource).toContain('const AUTO_PASTE_TIMEOUT_MS = isFirefoxRuntime() ? 6000 : 1500');
+    expect(popupSource).toContain('const NEW_TAB_READY_TIMEOUT_MS = isFirefoxRuntime() ? 4000 : 650');
     expect(popupSource).toContain('NEW_TAB_SETTLE_DELAY_MS = 250');
     expect(popupSource).toContain('timeout_or_no_effect');
     expect(popupSource).toContain('performBestEffortPaste');
@@ -144,7 +145,7 @@ test.describe('PROXMUX Popup (Mock Environment)', () => {
     expect(optionsSource).toContain('https://proxmox.example.com or https://proxmox.example.com:8006');
   });
 
-  test('should hide cluster tabs when settings opens and show again on close', async ({ page }) => {
+  test('hides cluster tabs while settings are open and keeps save, test and reset on every tab', async ({ page }) => {
     await page.addInitScript(() => {
       const storage = {
         theme: 'dark',
@@ -265,13 +266,19 @@ test.describe('PROXMUX Popup (Mock Environment)', () => {
     await expect(page.locator('.inline-settings-actions')).toBeVisible();
 
     await page.click('[data-inline-settings-subtab="backup"]');
-    await expect(page.locator('.inline-settings-actions')).toBeHidden();
+    await expect(page.locator('.inline-settings-actions')).toBeVisible();
+    await expect(page.locator('#inline-save-settings-btn')).toBeVisible();
+    await expect(page.locator('#inline-test-connection-btn')).toBeVisible();
+    await expect(page.locator('#inline-reset-settings-btn')).toBeVisible();
+
+    await page.click('[data-inline-settings-subtab="extras"]');
+    await expect(page.locator('.inline-settings-actions')).toBeVisible();
 
     await page.click('[data-inline-settings-subtab="help"]');
-    await expect(page.locator('.inline-settings-actions')).toBeHidden();
+    await expect(page.locator('.inline-settings-actions')).toBeVisible();
 
     await page.click('[data-inline-settings-subtab="about"]');
-    await expect(page.locator('.inline-settings-actions')).toBeHidden();
+    await expect(page.locator('.inline-settings-actions')).toBeVisible();
     await expect(page.locator('#inline-about-legacy-wrap')).toBeVisible();
 
     await page.click('[data-inline-settings-subtab="cluster"]');

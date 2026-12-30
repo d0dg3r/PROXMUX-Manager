@@ -1,13 +1,13 @@
 import { ProxmoxAPI, categorizeConnectionError, buildFailoverUrlList } from '../lib/proxmox-api.js';
-import { getCommunityScriptsCatalog, getCommunityScriptDetails, getCommunityScriptGuide } from '../lib/community-scripts.js';
-import { buildInstallCommandForScripts } from '../lib/install-command.js';
+import { getCommunityScriptsCatalog, getCommunityScriptDetails, getCommunityScriptGuide, loadScriptStorePage } from '../lib/community-scripts.js';
+import { buildInstallCommandForScript, buildInstallCommandForScripts } from '../lib/install-command.js';
 import {
     createEncryptedSettingsBackup,
     downloadEncryptedBackupFile,
     importEncryptedSettingsFromText,
     filterFavoriteIdsByExistingResources
 } from '../lib/settings-backup.js';
-import { openOrFocusFloatingWindow } from '../lib/window-launcher.js';
+import { openOrFocusFloatingWindow, rememberFloatingWindowGeometry } from '../lib/window-launcher.js';
 import {
     ALL_CLUSTERS_TAB_ID,
     buildClusterPayload,
@@ -19,6 +19,9 @@ import {
     saveClustersState
 } from '../lib/cluster-store.js';
 import { FACTORY_DEFAULT_DISPLAY_SETTINGS, resetToFactoryDefaults } from '../lib/settings-reset.js';
+import { migrateSettingsForward } from '../lib/settings-migration.js';
+import { hostPermissionPattern, isFirefoxRuntime } from '../lib/browser-runtime.js';
+import { resolveManualBackupPlan } from '../lib/backup-jobs.js';
 import {
     buildMergedSshKeyCatalog,
     buildSshExportFilename,
@@ -117,6 +120,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const inlineUiScaleValue = document.getElementById('inline-ui-scale-value');
     const inlineTabModeSelect = document.getElementById('inline-tab-mode-select');
     const inlineDefaultActionClickModeSelect = document.getElementById('inline-default-action-click-mode');
+    const inlineScriptsCacheTtlInput = document.getElementById('inline-scripts-cache-ttl');
+    const inlineDefaultScriptNodeInput = document.getElementById('inline-default-script-node');
     const inlineSshDefaultUserInput = document.getElementById('inline-ssh-default-user');
     const inlineSshDefaultKeySelect = document.getElementById('inline-ssh-default-key-select');
     const inlineSshHostOverridesList = document.getElementById('inline-ssh-host-overrides-list');
@@ -150,6 +155,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     const inlineHelpOpenBackupSettingsBtn = document.getElementById('inline-help-open-backup-settings');
     const template = document.getElementById('resource-item-template');
     const currentView = new URLSearchParams(window.location.search).get('view') || 'none';
+    // Side Panel ist die schmale Standardfläche. Nur das Floating Window zeigt ID, Node und IP in der Zeile.
+    document.body.classList.toggle('view-floating', currentView === 'floating');
+    if (currentView === 'floating') {
+        const persistFloatingGeometry = async () => {
+            try {
+                const currentWindow = await chrome.windows.getCurrent();
+                await rememberFloatingWindowGeometry(currentWindow);
+            } catch (_error) {
+                // Ohne Fensterlage bleibt der zuletzt gemerkte Stand.
+            }
+        };
+        window.addEventListener('resize', () => { persistFloatingGeometry(); });
+        window.addEventListener('pagehide', () => { persistFloatingGeometry(); });
+        persistFloatingGeometry();
+    }
     let startupWindowType = 'unknown';
     let startupWindowId = null;
     try {
@@ -190,7 +210,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    function applyFirefoxSurfaceNames() {
+        if (!isFirefoxRuntime()) return;
+        const option = inlineDefaultActionClickModeSelect?.querySelector('option[value="sidepanel"]');
+        if (option) {
+            option.textContent = chrome.i18n.getMessage('clickModeFirefoxSidebar') || 'Open Firefox-Sidebar';
+        }
+        const help = document.querySelector('[data-i18n="defaultActionClickModeHelp"]');
+        if (help) {
+            help.textContent = chrome.i18n.getMessage('defaultActionClickModeHelpFirefox')
+                || 'Choose whether clicking the extension icon opens Firefox-Sidebar or floating window.';
+        }
+        if (sidepanelBtn) {
+            sidepanelBtn.title = chrome.i18n.getMessage('openFirefoxSidebar') || 'Open Firefox-Sidebar';
+        }
+    }
+
     initI18n();
+    applyFirefoxSurfaceNames();
 
     // Theme Management
     function applyTheme(theme) {
@@ -310,6 +347,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     const clusterTasksPanel = document.getElementById('cluster-tasks-panel');
     const clusterTasksList = document.getElementById('cluster-tasks-list');
     const clusterTasksRefreshBtn = document.getElementById('cluster-tasks-refresh');
+    const clusterTasksCluster = document.getElementById('cluster-tasks-cluster');
+    const backupJobsPanel = document.getElementById('backup-jobs-panel');
+    const backupJobsList = document.getElementById('backup-jobs-list');
+    const backupConfirm = document.getElementById('backup-confirm');
+    const backupConfirmText = document.getElementById('backup-confirm-text');
+    const backupConfirmJobWrap = document.getElementById('backup-confirm-job-wrap');
+    const backupConfirmJob = document.getElementById('backup-confirm-job');
+    const backupConfirmStorageWrap = document.getElementById('backup-confirm-storage-wrap');
+    const backupConfirmStorage = document.getElementById('backup-confirm-storage');
+    const backupConfirmCancel = document.getElementById('backup-confirm-cancel');
+    const backupConfirmStart = document.getElementById('backup-confirm-start');
     const scriptsPanel = document.querySelector('.scripts-panel');
     const scriptsBody = document.getElementById('scripts-body');
     const scriptsToggleBtn = document.getElementById('scripts-toggle-btn');
@@ -319,6 +367,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const scriptsNodeSelect = document.getElementById('scripts-node-select');
     const scriptsTypeFilters = document.getElementById('scripts-type-filters');
     const scriptsList = document.getElementById('scripts-list');
+    const scriptsStage = document.getElementById('scripts-stage');
     const scriptsInstallBtn = document.getElementById('scripts-install-btn');
     const scriptsFeedback = document.getElementById('scripts-feedback');
     const scriptsGuideModal = document.getElementById('scripts-guide-modal');
@@ -326,8 +375,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const scriptsGuideBody = document.getElementById('scripts-guide-body');
     const scriptsGuideClose = document.getElementById('scripts-guide-close');
     const scriptsGuideOpenPage = document.getElementById('scripts-guide-open-page');
-    const debugStatus = document.getElementById('debug-status');
-
     function normalizeActiveFilters(input) {
         const fallback = {
             types: [...DEFAULT_TYPE_FILTERS],
@@ -409,10 +456,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             ServerAliveCountMax: '3'
         },
         defaultActionClickMode: 'sidepanel',
+        communityScriptsCacheTtlHours: 12,
+        defaultScriptNode: '',
         autoRefreshIntervalSeconds: AUTO_REFRESH_DEFAULT,
         skipPowerConfirmations: false,
         groupByNode: false,
-        showClusterDashboard: false
+        showClusterDashboard: false,
+        sshExportFormat: 'openssh'
     };
     
     let currentExpandedId = null;
@@ -441,10 +491,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     let groupByNodeEnabled = false;
     let showClusterDashboardEnabled = false;
     let clusterTasksLoading = false;
+    let backupJobsCache = [];
+    let pendingBackup = null;
     const pendingPowerConfirmations = new Map();
     const POWER_CONFIRM_TIMEOUT_MS = 4000;
-    const AUTO_PASTE_TIMEOUT_MS = 1500;
-    const NEW_TAB_READY_TIMEOUT_MS = 650;
+    // Firefox braucht länger, bis die neue Node-Shell das xterm-Feld zeigt.
+    const AUTO_PASTE_TIMEOUT_MS = isFirefoxRuntime() ? 6000 : 1500;
+    const NEW_TAB_READY_TIMEOUT_MS = isFirefoxRuntime() ? 4000 : 650;
     const NEW_TAB_SETTLE_DELAY_MS = 250;
 
     function setInlineSettingsStatus(message, level = 'info') {
@@ -861,6 +914,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.body.classList.toggle('settings-view-active', isSettingsView);
         inlineSettingsView.classList.toggle('hidden', !isSettingsView);
         mainViewContent.classList.toggle('hidden', isSettingsView);
+        chrome.storage.local.set({ settingsViewOpen: Boolean(isSettingsView) }).catch(() => {});
         updateClusterTabsVisibility();
         if (!isSettingsView) {
             setInlineSettingsStatus('');
@@ -890,7 +944,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             refreshInlineSshKeySelectors();
             refreshInlineSshAliasOptions();
         }
-        inlineSettingsActions?.classList.toggle('hidden', targetTab !== 'cluster');
+        inlineSettingsActions?.classList.remove('hidden');
         const showQuickstart = Boolean(
             inlineNoConfigQuickstart &&
             targetTab === 'help' &&
@@ -925,7 +979,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             return { ok: false, error: 'Please use an HTTPS URL (Proxmox default).' };
         }
 
-        return { ok: true, url: parsed.href.replace(/\/$/, ''), originPattern: `${parsed.origin}/*` };
+        return { ok: true, url: parsed.href.replace(/\/$/, ''), originPattern: hostPermissionPattern(parsed.href) };
     }
 
     function containsPermission(permissions) {
@@ -957,6 +1011,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         const alreadyGranted = await containsPermission(permissions);
         if (alreadyGranted) return true;
         return requestPermission(permissions);
+    }
+
+    async function probeClusterConnection(url, token, originPattern) {
+        const permissionGranted = await ensureHostPermission(originPattern);
+        if (!permissionGranted) {
+            throw new Error(`Host permission denied for ${originPattern}`);
+        }
+        const probe = new ProxmoxAPI(url, token);
+        return probe.fetch('/version');
     }
 
     function describeConnectionError(error) {
@@ -1109,6 +1172,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         inlineDefaultActionClickModeSelect.value = ['sidepanel', 'floating'].includes(settings.defaultActionClickMode)
             ? settings.defaultActionClickMode
             : 'sidepanel';
+        if (inlineScriptsCacheTtlInput) {
+            inlineScriptsCacheTtlInput.value = String(settings.communityScriptsCacheTtlHours || DEFAULT_SETTINGS.communityScriptsCacheTtlHours);
+        }
+        if (inlineDefaultScriptNodeInput) {
+            inlineDefaultScriptNodeInput.value = settings.defaultScriptNode || '';
+        }
+        if (inlineSshExportFormatSelect) {
+            inlineSshExportFormatSelect.value = normalizeSshExportFormat(settings.sshExportFormat || 'openssh');
+        }
         renderInlineClusterSelect();
         updateInlineInputClearButtons();
         updateInlineImportOnlyVisibility();
@@ -1131,7 +1203,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         setInlineViewMode(true);
     }
 
-    function closeInlineSettingsView() {
+    async function persistInlineSshSettings() {
+        const sshSettings = getInlineSshSettingsFromInputs();
+        const sshExportFormat = normalizeSshExportFormat(inlineSshExportFormatSelect?.value || 'openssh');
+        await chrome.storage.local.set({ ...sshSettings, sshExportFormat });
+        settings = { ...settings, ...sshSettings, sshExportFormat };
+    }
+
+    async function closeInlineSettingsView() {
+        const settingsOpen = inlineSettingsView && !inlineSettingsView.classList.contains('hidden');
+        if (settingsOpen) {
+            try {
+                await persistInlineSshSettings();
+            } catch (error) {
+                setInlineSettingsStatus(error.message || 'SSH settings are invalid.', 'error');
+                return;
+            }
+        }
         inlineImportOnlyNoConfigMode = false;
         inlineNoConfigHelpMode = false;
         updateInlineImportOnlyVisibility();
@@ -1199,6 +1287,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     sidepanelBtn.addEventListener('click', async () => {
         const currentView = new URLSearchParams(window.location.search).get('view');
+        // Firefox verliert die Nutzeraktion nach dem ersten await. Die Sidebar muss sofort öffnen.
+        const firefoxSidebarOpen = isFirefoxRuntime() && chrome.sidebarAction?.open
+            ? chrome.sidebarAction.open()
+            : null;
         const currentWindow = await chrome.windows.getCurrent();
         let targetWindowId = currentWindow?.id ?? null;
         if (currentWindow?.type === 'popup') {
@@ -1211,10 +1303,19 @@ document.addEventListener('DOMContentLoaded', async () => {
             await chrome.storage.local.set({ [LAST_BROWSER_WINDOW_ID_KEY]: currentWindow.id });
         }
         try {
-            await chrome.sidePanel.open({ windowId: targetWindowId });
+            if (firefoxSidebarOpen) {
+                await firefoxSidebarOpen;
+            } else {
+                await chrome.sidePanel.open({ windowId: targetWindowId });
+            }
         } catch (error) {
+            sidepanelBtn.dataset.openError = String(error && error.message ? error.message : error);
         }
-        window.close(); // Close the popup
+        // Side Panel und Floating Window bleiben offen; nur ein klassisches Popup schliesst.
+        const openedFromPopup = currentView === 'popup' || currentWindow?.type === 'popup';
+        if (openedFromPopup && currentView !== 'floating') {
+            window.close();
+        }
     });
     floatingBtn.addEventListener('click', async () => {
         const currentView = new URLSearchParams(window.location.search).get('view');
@@ -1225,9 +1326,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         await openOrFocusFloatingWindow();
         if (currentView === 'popup') {
             window.close();
-            return;
         }
-        window.close();
     });
     openSettingsOverlayBtn.addEventListener('click', () => {
         resetInlineResetConfirmation();
@@ -1282,7 +1381,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     displaySettingsBtn.addEventListener('click', () => {
         const isSettingsViewOpen = !inlineSettingsView.classList.contains('hidden');
         if (isSettingsViewOpen) {
-            closeInlineSettingsView();
+            void closeInlineSettingsView();
             return;
         }
         openInlineSettingsView('display_settings_gear');
@@ -1293,7 +1392,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const isSettingsViewOpen = !inlineSettingsView.classList.contains('hidden');
         if (!isSettingsViewOpen) return;
         event.preventDefault();
-        closeInlineSettingsView();
+        void closeInlineSettingsView();
     });
 
     inlineToggleSecretBtn.addEventListener('click', () => {
@@ -1304,8 +1403,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             : '<path fill="currentColor" d="M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z"/>';
     });
 
-    inlineThemeSelect.addEventListener('change', () => {
+    inlineThemeSelect.addEventListener('change', async () => {
         applyTheme(inlineThemeSelect.value);
+        settings = { ...settings, theme: inlineThemeSelect.value };
+        await chrome.storage.local.set({ theme: inlineThemeSelect.value });
     });
 
     inlineUiScalePresetSelect?.addEventListener('change', async () => {
@@ -1400,7 +1501,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 sshKeyCatalog,
                 sshHostOverrides,
                 sshUserOverrides,
-                sshHostDefaults
+                sshHostDefaults,
+                sshExportFormat: exportFormat
             });
             settings = {
                 ...settings,
@@ -1410,7 +1512,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 sshKeyCatalog,
                 sshHostOverrides,
                 sshUserOverrides,
-                sshHostDefaults
+                sshHostDefaults,
+                sshExportFormat: exportFormat
             };
             await downloadTextFile(text, filename, mimeType);
             const formatLabel = getSshExportFormatLabel(exportFormat);
@@ -1449,7 +1552,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 sshKeyCatalog,
                 sshHostOverrides,
                 sshUserOverrides,
-                sshHostDefaults
+                sshHostDefaults,
+                sshExportFormat: exportFormat
             });
             settings = {
                 ...settings,
@@ -1459,7 +1563,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 sshKeyCatalog,
                 sshHostOverrides,
                 sshUserOverrides,
-                sshHostDefaults
+                sshHostDefaults,
+                sshExportFormat: exportFormat
             };
             await navigator.clipboard.writeText(text);
             const formatLabel = getSshExportFormatLabel(exportFormat);
@@ -1504,6 +1609,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             updateInlineInputClearButtons();
             updateInlineImportOnlyVisibility();
             setInlineSettingsStatus('Encrypted settings imported successfully. Reloading...', 'success');
+            await chrome.storage.local.set({ settingsViewOpen: false });
             window.location.reload();
         } catch (error) {
             setInlineSettingsStatus(`Import failed: ${error.message || 'Unknown error.'}`, 'error');
@@ -1650,7 +1756,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             sshHostOverrides: payload.sshHostOverrides,
             sshUserOverrides: payload.sshUserOverrides,
             sshHostDefaults: payload.sshHostDefaults,
-            defaultActionClickMode: payload.defaultActionClickMode
+            defaultActionClickMode: payload.defaultActionClickMode,
+            communityScriptsCacheTtlHours: payload.communityScriptsCacheTtlHours,
+            defaultScriptNode: payload.defaultScriptNode
         });
         syncClusterApiClients();
         setActiveClusterContext(activeClusterId);
@@ -1709,8 +1817,20 @@ document.addEventListener('DOMContentLoaded', async () => {
             sshHostOverrides,
             sshUserOverrides,
             sshHostDefaults,
-            defaultActionClickMode: inlineDefaultActionClickModeSelect.value === 'floating' ? 'floating' : 'sidepanel'
+            defaultActionClickMode: inlineDefaultActionClickModeSelect.value === 'floating' ? 'floating' : 'sidepanel',
+            communityScriptsCacheTtlHours: Math.max(1, Math.min(168, Number(inlineScriptsCacheTtlInput?.value || 12))),
+            defaultScriptNode: inlineDefaultScriptNodeInput?.value.trim() || ''
         };
+
+        const configuringFirstCluster = !hasConfiguredCluster();
+        if (configuringFirstCluster) {
+            try {
+                await probeClusterConnection(payload.proxmoxUrl, payload.apiToken, normalized.originPattern);
+            } catch (error) {
+                setInlineSettingsStatus(`Connection failed: ${describeConnectionError(error)}`, 'error');
+                return;
+            }
+        }
 
         await persistActiveClusterPayload(payload);
         settings = { ...settings, ...payload };
@@ -1721,8 +1841,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         setInlineSettingsStatus('Settings saved successfully!', 'success');
         noAuthOverlay.classList.add('hidden');
         scriptsPanel?.classList.remove('hidden');
+        if (configuringFirstCluster) {
+            await closeInlineSettingsView();
+        }
         const connectionChanged = previousUrl !== payload.proxmoxUrl || previousToken !== payload.apiToken;
-        if (connectionChanged) {
+        if (connectionChanged || configuringFirstCluster) {
             window.location.reload();
             return;
         }
@@ -1772,36 +1895,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!permissionGranted) {
                 throw new Error(`Host permission denied for ${normalized.originPattern}`);
             }
-            const api = new ProxmoxAPI(normalized.url, `${user}!${tokenId}=${secret}`);
-            const version = await api.fetch('/version');
-            const payload = {
-                proxmoxUrl: normalized.url,
-                apiUser: user,
-                apiTokenId: tokenId,
-                apiSecret: secret,
-                apiToken: `${user}!${tokenId}=${secret}`,
-                theme: inlineThemeSelect.value,
-                uiScale: normalizeUiScale(inlineUiScaleSlider?.value, DEFAULT_SETTINGS.uiScale),
-                consoleTabMode: inlineTabModeSelect.value,
-                sshDefaultUser,
-                sshDefaultKeyPath,
-                sshSelectedDefaultKeyId,
-                sshKeyCatalog,
-                sshHostOverrides,
-                sshUserOverrides,
-                sshHostDefaults,
-                defaultActionClickMode: inlineDefaultActionClickModeSelect.value === 'floating' ? 'floating' : 'sidepanel'
-            };
-            await persistActiveClusterPayload(payload);
-            settings = { ...settings, ...payload };
-            applyTheme(payload.theme);
-            applyUiScale(payload.uiScale);
-            inlineImportOnlyNoConfigMode = false;
-            updateInlineImportOnlyVisibility();
-            noAuthOverlay.classList.add('hidden');
-            scriptsPanel?.classList.remove('hidden');
+            const version = await probeClusterConnection(
+                normalized.url,
+                `${user}!${tokenId}=${secret}`,
+                normalized.originPattern
+            );
             setInlineSettingsStatus(`Connection successful! Proxmox Version: ${version.version}`, 'success');
-            window.location.reload();
         } catch (error) {
             setInlineSettingsStatus(`Connection failed: ${describeConnectionError(error)}`, 'error');
         }
@@ -1847,6 +1946,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             sshHostOverrides: resetResult.storagePayload.sshHostOverrides,
             sshUserOverrides: resetResult.storagePayload.sshUserOverrides,
             sshHostDefaults: resetResult.storagePayload.sshHostDefaults,
+            sshExportFormat: resetResult.storagePayload.sshExportFormat,
             scriptsPanelCollapsed: resetResult.storagePayload.scriptsPanelCollapsed,
             expandDetailsByDefault: resetResult.storagePayload.expandDetailsByDefault,
             favoriteResourceIds: resetResult.storagePayload.favoriteResourceIds,
@@ -1892,7 +1992,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         loadingOverlay.classList.add('hidden');
         renderClusterTabs();
         setInlineSettingsStatus(chrome.i18n.getMessage('resetSettingsSuccess') || 'Settings reset to defaults.', 'success');
-        closeInlineSettingsView();
+        await closeInlineSettingsView();
     });
 
     const DISPLAY_SETTING_KEYS = ['uptime', 'ip', 'os', 'vmid', 'tags'];
@@ -2004,10 +2104,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function renderScriptNodeOptions(resources) {
         const nodes = resources
-            .filter(resource => resource.type === 'node')
-            .map(resource => resource.node)
-            .filter(Boolean)
-            .sort((a, b) => a.localeCompare(b));
+            .filter(resource => resource.type === 'node' && resource.node)
+            .map(resource => ({
+                node: resource.node,
+                clusterId: resource.__clusterId || activeClusterId || '',
+                clusterName: resource.__clusterName || ''
+            }))
+            .sort((a, b) => `${a.clusterName} ${a.node}`.localeCompare(`${b.clusterName} ${b.node}`));
 
         scriptsNodeSelect.innerHTML = '';
         const autoOption = document.createElement('option');
@@ -2015,18 +2118,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         autoOption.textContent = chrome.i18n.getMessage('scriptsNodeAuto') || 'Auto node';
         scriptsNodeSelect.appendChild(autoOption);
 
-        nodes.forEach(nodeName => {
+        const multiCluster = new Set(nodes.map((entry) => entry.clusterId).filter(Boolean)).size > 1;
+        nodes.forEach((entry) => {
             const option = document.createElement('option');
-            option.value = nodeName;
-            option.textContent = nodeName;
+            option.value = `${entry.clusterId}::${entry.node}`;
+            option.textContent = multiCluster && entry.clusterName
+                ? `${entry.clusterName} / ${entry.node}`
+                : entry.node;
             scriptsNodeSelect.appendChild(option);
         });
 
-        if (settings.defaultScriptNode && nodes.includes(settings.defaultScriptNode)) {
-            scriptsNodeSelect.value = settings.defaultScriptNode;
-        } else {
-            scriptsNodeSelect.value = '';
-        }
+        const defaultMatch = settings.defaultScriptNode
+            ? nodes.find((entry) => entry.node === settings.defaultScriptNode && (!activeClusterId || entry.clusterId === activeClusterId))
+                || nodes.find((entry) => entry.node === settings.defaultScriptNode)
+            : null;
+        scriptsNodeSelect.value = defaultMatch ? `${defaultMatch.clusterId}::${defaultMatch.node}` : '';
     }
 
     function getFilteredCatalog() {
@@ -2036,11 +2142,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                 ? true
                 : selectedScriptType === 'alpine'
                     ? script.uiGroup === 'lxc-alpine'
-                    : (script.uiType !== 'tools-group' && script.uiType === selectedScriptType);
+                    : selectedScriptType === 'tools'
+                        ? script.uiType === 'tools-group'
+                        : (script.uiType !== 'tools-group' && script.uiType === selectedScriptType);
             if (!typeMatch) return false;
             if (!query) return true;
+            const fileName = String(script.scriptPath || '').split('/').pop().toLowerCase();
+            const typeLabel = String(script.uiType === 'tools-group' ? 'tools' : (script.uiGroup === 'lxc-alpine' ? 'alpine' : (script.uiType || script.type || ''))).toLowerCase();
             return script.name.toLowerCase().includes(query) ||
                 script.slug.toLowerCase().includes(query) ||
+                fileName.includes(query) ||
+                typeLabel.includes(query) ||
                 (script.description || '').toLowerCase().includes(query);
         });
     }
@@ -2149,11 +2261,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         const fallbackTitle = script.name || script.slug || (chrome.i18n.getMessage('scriptsGuideTitleFallback') || 'Script Guide');
         scriptsGuideTitle.textContent = fallbackTitle;
         scriptsGuideBody.innerHTML = `<p>${chrome.i18n.getMessage('scriptsGuideLoading') || 'Loading guide...'}</p>`;
-        currentGuidePageUrl = `https://community-scripts.org/scripts/${encodeURIComponent(script.slug)}`;
+        const guideSlug = script.guideSlug || script.slug;
+        currentGuidePageUrl = `https://community-scripts.org/scripts/${encodeURIComponent(guideSlug)}`;
         scriptsGuideOpenPage.disabled = false;
 
         try {
-            const guide = await getCommunityScriptGuide(script.slug, { ttlHours: settings.communityScriptsCacheTtlHours || 12 });
+            const guide = await getCommunityScriptGuide(guideSlug, { ttlHours: settings.communityScriptsCacheTtlHours || 12 });
             scriptsGuideTitle.textContent = script.name || guide.slug || fallbackTitle;
             currentGuidePageUrl = guide.pageUrl || currentGuidePageUrl;
             const parts = [
@@ -2173,20 +2286,121 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
+    let scriptStageToken = 0;
+    let scriptStageRevealed = false;
+
+    function syncScriptsInstallButton() {
+        if (!scriptsInstallBtn) return;
+        scriptsInstallBtn.disabled = selectedScriptSlugs.size === 0;
+    }
+
+    const SELECTED_SCRIPT_SLUG_KEY = 'selectedScriptSlug';
+
+    async function persistSelectedScriptSlug() {
+        const slug = [...selectedScriptSlugs][0] || '';
+        if (slug) {
+            await chrome.storage.local.set({ [SELECTED_SCRIPT_SLUG_KEY]: slug });
+            return;
+        }
+        await chrome.storage.local.remove(SELECTED_SCRIPT_SLUG_KEY);
+    }
+
+    async function restoreSelectedScriptSlug() {
+        if (selectedScriptSlugs.size) return;
+        const stored = await chrome.storage.local.get([SELECTED_SCRIPT_SLUG_KEY]);
+        const slug = String(stored[SELECTED_SCRIPT_SLUG_KEY] || '').trim();
+        if (slug && scriptsCatalog.some((script) => script.slug === slug)) {
+            selectedScriptSlugs = new Set([slug]);
+        }
+    }
+
+    function clearScriptSelection() {
+        selectedScriptSlugs = new Set();
+        scriptStageRevealed = false;
+        syncScriptsInstallButton();
+        persistSelectedScriptSlug().catch(() => {});
+    }
+
+    async function renderScriptStage() {
+        if (!scriptsStage) return;
+        const slug = [...selectedScriptSlugs][0];
+        const script = scriptsCatalog.find((entry) => entry.slug === slug);
+        syncScriptsInstallButton();
+        if (!script) {
+            scriptsStage.innerHTML = `<p>${chrome.i18n.getMessage('scriptsStageEmpty') || 'No script selected. Assisted Install stays locked.'}</p>`;
+            return;
+        }
+
+        const token = ++scriptStageToken;
+        let command = '';
+        try {
+            command = buildInstallCommandForScript(script);
+        } catch (_error) {
+            command = '';
+        }
+        const fileName = String(script.scriptPath || script.slug || '').split('/').pop();
+        scriptsStage.innerHTML = `
+            <div class="scripts-stage-head">
+                <strong>${escapeHtml(script.name || fileName)}</strong>
+                <button type="button" id="scripts-stage-close" class="scripts-btn ghost">${chrome.i18n.getMessage('scriptsStageClose') || 'Close'}</button>
+            </div>
+            <p>${escapeHtml(script.scriptPath || '')} · ${escapeHtml(scriptTypeLabel(script.uiType === 'tools-group' ? 'tools' : script.uiType))}</p>
+            <p>${chrome.i18n.getMessage('scriptsStageLoading') || 'Loading page...'}</p>
+            ${command ? `<code class="scripts-stage-command">${escapeHtml(command)}</code>` : ''}
+        `;
+        scriptsStage.querySelector('#scripts-stage-close')?.addEventListener('click', () => {
+            clearScriptSelection();
+            renderScriptsList();
+        });
+
+        const page = await loadScriptStorePage(script, { ttlHours: settings.communityScriptsCacheTtlHours || 12 });
+        if (token !== scriptStageToken || ![...selectedScriptSlugs].includes(script.slug)) return;
+
+        const missing = !page.matched;
+        const about = missing ? '' : (page.about || '');
+        const credentials = missing ? { user: '', password: '' } : (page.credentials || { user: '', password: '' });
+        const secretText = credentials.password
+            ? (scriptStageRevealed ? credentials.password : '••••••••')
+            : '';
+        scriptsStage.innerHTML = `
+            <div class="scripts-stage-head">
+                <strong>${escapeHtml(script.name || fileName)}</strong>
+                <button type="button" id="scripts-stage-close" class="scripts-btn ghost">${chrome.i18n.getMessage('scriptsStageClose') || 'Close'}</button>
+            </div>
+            <p>${escapeHtml(script.scriptPath || '')} · ${escapeHtml(String(script.scriptPath || '').split('/').pop())}</p>
+            ${missing ? `<p>${chrome.i18n.getMessage('scriptsStageMissing') || 'Details are missing. The tree entry stays, and the command comes from the tree.'}</p>` : ''}
+            ${about ? `<p>${escapeHtml(about)}</p>` : ''}
+            ${credentials.password ? `<p>${chrome.i18n.getMessage('scriptsStageCredentials') || 'Start credentials'} ${escapeHtml(credentials.user || '')} / <strong id="scripts-credentials-value">${escapeHtml(secretText)}</strong> <button type="button" id="scripts-credentials-reveal" class="scripts-btn ghost">${scriptStageRevealed ? (chrome.i18n.getMessage('scriptsStageHide') || 'Hide') : (chrome.i18n.getMessage('scriptsStageReveal') || 'Reveal')}</button></p>` : ''}
+            ${script.installUrl ? `<p>${escapeHtml(script.installUrl)}</p>` : ''}
+            ${command ? `<code class="scripts-stage-command">${escapeHtml(command)}</code>` : ''}
+        `;
+        scriptsStage.querySelector('#scripts-stage-close')?.addEventListener('click', () => {
+            clearScriptSelection();
+            renderScriptsList();
+        });
+        scriptsStage.querySelector('#scripts-credentials-reveal')?.addEventListener('click', () => {
+            scriptStageRevealed = !scriptStageRevealed;
+            renderScriptStage();
+        });
+    }
+
     function renderScriptsList() {
         const filtered = getFilteredCatalog();
+        if (selectedScriptSlugs.size && !filtered.some((script) => selectedScriptSlugs.has(script.slug))) {
+            clearScriptSelection();
+        }
         scriptsList.innerHTML = '';
         if (!filtered.length) {
             const empty = document.createElement('div');
             empty.className = 'script-row';
             empty.textContent = chrome.i18n.getMessage('scriptsNoResults') || 'No matching scripts.';
             scriptsList.appendChild(empty);
+            renderScriptStage();
             return;
         }
 
-        const limited = filtered.slice(0, 180);
-        const nonTools = limited.filter(script => script.uiType !== 'tools-group');
-        const tools = limited.filter(script => script.uiType === 'tools-group');
+        const nonTools = filtered.filter(script => script.uiType !== 'tools-group');
+        const tools = filtered.filter(script => script.uiType === 'tools-group');
         const alpine = nonTools.filter(script => script.uiGroup === 'lxc-alpine');
         const regularNonTools = nonTools.filter(script => script.uiGroup !== 'lxc-alpine');
         const toolsByGroup = new Map();
@@ -2230,6 +2444,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             checkbox.addEventListener('change', async () => {
                 if (checkbox.checked) {
                     selectedScriptSlugs = new Set([script.slug]);
+                    persistSelectedScriptSlug().catch(() => {});
                     try {
                         if (!scriptDetailsCache.has(script.slug)) {
                             const details = await getCommunityScriptDetails(script.slug, { ttlHours: settings.communityScriptsCacheTtlHours || 12 });
@@ -2240,6 +2455,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     }
                 } else {
                     selectedScriptSlugs.delete(script.slug);
+                    persistSelectedScriptSlug().catch(() => {});
                 }
                 renderScriptsList();
             });
@@ -2279,6 +2495,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             row.appendChild(guideButton);
             scriptsList.appendChild(row);
         });
+        renderScriptStage();
     }
 
     async function loadScriptsCatalog(forceRefresh = false) {
@@ -2296,6 +2513,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }))
                 .sort((a, b) => a.name.localeCompare(b.name));
 
+            await restoreSelectedScriptSlug();
             renderScriptsList();
             if (result.source === 'github') {
                 const suffix = chrome.i18n.getMessage('scriptsLoadedGithubSuffix') || 'scripts loaded from GitHub';
@@ -2339,11 +2557,32 @@ document.addEventListener('DOMContentLoaded', async () => {
         return selected;
     }
 
+    function getTargetNodeContext() {
+        const selected = scriptsNodeSelect.value || '';
+        if (selected.includes('::')) {
+            const [clusterId, node] = selected.split('::');
+            return {
+                node,
+                clusterId,
+                api: apiClients.get(clusterId) || null
+            };
+        }
+        const preferredNode = settings.defaultScriptNode || '';
+        const nodeResources = allResources.filter((resource) => resource.type === 'node');
+        const match = (preferredNode && nodeResources.find((resource) => resource.node === preferredNode && resource.__clusterId === activeClusterId))
+            || (preferredNode && nodeResources.find((resource) => resource.node === preferredNode))
+            || nodeResources.find((resource) => resource.__clusterId === activeClusterId)
+            || nodeResources[0];
+        if (!match) return { node: '', clusterId: activeClusterId, api };
+        return {
+            node: match.node,
+            clusterId: match.__clusterId || activeClusterId,
+            api: apiClients.get(match.__clusterId) || api
+        };
+    }
+
     function getTargetNodeName() {
-        if (scriptsNodeSelect.value) return scriptsNodeSelect.value;
-        if (settings.defaultScriptNode) return settings.defaultScriptNode;
-        const firstNode = allResources.find(resource => resource.type === 'node');
-        return firstNode ? firstNode.node : '';
+        return getTargetNodeContext().node;
     }
 
     function syncClusterApiClients() {
@@ -2389,6 +2628,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             sshHostOverrides,
             sshUserOverrides,
             sshHostDefaults,
+            sshExportFormat: normalizeSshExportFormat(stored.sshExportFormat || DEFAULT_SETTINGS.sshExportFormat),
             defaultActionClickMode: stored.defaultActionClickMode || DEFAULT_SETTINGS.defaultActionClickMode,
             favoriteResourceIds: savedFavoriteResourceIds,
             expandDetailsByDefault
@@ -2534,6 +2774,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // Load saved settings
+    const migration = await migrateSettingsForward();
+    if (!migration.ok) {
+        console.error('Settings migration failed:', migration.error);
+    }
     const stored = await chrome.storage.local.get([
         'theme',
         'uiScale',
@@ -2548,6 +2792,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         'sshHostOverrides',
         'sshUserOverrides',
         'sshHostDefaults',
+        'sshExportFormat',
         'defaultActionClickMode',
         'scriptsPanelCollapsed',
         'expandDetailsByDefault',
@@ -2556,7 +2801,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         'autoRefreshIntervalSeconds',
         'skipPowerConfirmations',
         'groupByNode',
-        'showClusterDashboard'
+        'showClusterDashboard',
+        'settingsViewOpen'
     ]);
     setGlobalSettingsFromStore(stored);
     autoRefreshIntervalSeconds = normalizeAutoRefreshSeconds(stored.autoRefreshIntervalSeconds, AUTO_REFRESH_DEFAULT);
@@ -2594,18 +2840,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     } else {
         scriptsToggleBtn.textContent = chrome.i18n.getMessage('scriptsToggle') || 'Hide';
     }
-    if (!getEnabledClusters().length) {
+    if (!hasConfiguredCluster()) {
         searchContainer?.classList.add('hidden');
         scriptsPanel?.classList.add('hidden');
         clusterTabs?.classList.add('hidden');
         loadingOverlay.classList.add('hidden');
         noAuthOverlay.classList.remove('hidden');
+        if (stored.settingsViewOpen) openInlineSettingsView('restore');
         return;
     }
 
     searchContainer?.classList.remove('hidden');
     scriptsPanel?.classList.remove('hidden');
     renderClusterTabs();
+    if (stored.settingsViewOpen) openInlineSettingsView('restore');
     await persistClusterContext();
     api = activeClusterId ? apiClients.get(activeClusterId) || null : null;
 
@@ -2706,14 +2954,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             const command = buildInstallCommandForScripts(installable);
             await navigator.clipboard.writeText(command);
 
-            const targetNode = getTargetNodeName();
-            if (!targetNode) {
+            const target = getTargetNodeContext();
+            if (!target.node || !target.api) {
                 setScriptsFeedback(chrome.i18n.getMessage('scriptsNoNode') || 'No node available for shell opening.', 'error');
                 return;
             }
 
             setScriptsFeedback(chrome.i18n.getMessage('scriptsCopiedOpening') || 'Commands copied. Opening shell...', 'success');
-            const consoleOpenResult = await openConsole(targetNode, 'node', null, targetNode, api, activeClusterId);
+            const consoleOpenResult = await openConsole(target.node, 'node', null, target.node, target.api, target.clusterId);
             if (!consoleOpenResult?.tabId) {
                 setScriptsFeedback(
                     chrome.i18n.getMessage('scriptsCopiedOpenFailed') || 'Commands copied. Could not detect shell tab. Paste manually.',
@@ -2841,17 +3089,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (token !== sessionBannerCheckToken) return;
 
         const missing = checks.filter((entry) => !entry.ok);
-        if (missing.length === 0) {
+        const visibleMissing = missing.filter((entry) => {
+            const url = (entry.cluster.proxmoxUrl || '').trim().replace(/\/$/, '');
+            return url && !dismissedSessionBannerUrls.has(url);
+        });
+        if (visibleMissing.length === 0) {
             hideSessionBanner();
             return;
         }
 
-        const primaryCluster = missing[0].cluster;
+        const primaryCluster = visibleMissing[0].cluster;
         const primaryUrl = (primaryCluster.proxmoxUrl || '').trim().replace(/\/$/, '');
-        if (dismissedSessionBannerUrls.has(primaryUrl)) {
-            hideSessionBanner();
-            return;
-        }
 
         const isMultiClusterView = activeClusterTabId === ALL_CLUSTERS_TAB_ID || activeClusterTabId === FAVORITES_TAB_ID;
         if (sessionBannerTextEl) {
@@ -2860,7 +3108,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 || sessionBannerTextEl.textContent;
         }
         if (sessionBannerHostEl) {
-            const hosts = missing.map((entry) => {
+            const hosts = visibleMissing.map((entry) => {
                 try {
                     return new URL(entry.cluster.proxmoxUrl).hostname;
                 } catch (_e) {
@@ -2902,12 +3150,67 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (lastSessionBannerLoginUrl) {
                 dismissedSessionBannerUrls.add(lastSessionBannerLoginUrl);
             }
-            hideSessionBanner();
+            evaluateSessionBanner();
         });
+    }
+
+    function showConnectionErrorOverlay(error) {
+        loadingOverlay.dataset.loadError = '1';
+        loadingOverlay.classList.remove('hidden');
+        const safeMessage = escapeHtml(error && typeof error.message === 'string' ? error.message : error);
+        const title = escapeHtml(chrome.i18n.getMessage('connectionFailed') || 'Connection Failed');
+        const retryLabel = escapeHtml(chrome.i18n.getMessage('retry') || 'Retry');
+        const kind = categorizeConnectionError(error);
+        const kindHintKey = {
+            network: 'connectionFailedKindNetwork',
+            selfsigned: 'connectionFailedKindSelfSigned',
+            tls: 'connectionFailedKindTls',
+            auth: 'connectionFailedKindAuth',
+            timeout: 'connectionFailedKindTimeout',
+            'https-only': 'connectionFailedKindHttpsOnly'
+        }[kind] || '';
+        const kindHint = kindHintKey ? escapeHtml(chrome.i18n.getMessage(kindHintKey) || '') : '';
+        const selfSignedHint = (kind === 'selfsigned' || kind === 'tls' || kind === 'network' || kind === 'unknown')
+            ? escapeHtml(chrome.i18n.getMessage('connectionFailedSelfSignedHint') || '')
+            : '';
+        const proxmoxUrlForLink = (
+            clusters[activeClusterTabId]?.proxmoxUrl ||
+            clusters[activeClusterId]?.proxmoxUrl ||
+            settings.proxmoxUrl ||
+            ''
+        ).replace(/\/$/, '');
+        const openLabel = escapeHtml(chrome.i18n.getMessage('connectionOpenProxmoxBtn') || 'Open Proxmox URL');
+        loadingOverlay.innerHTML = `
+            <div style="color:var(--error); padding: 20px;">
+                <p><strong>${title}</strong></p>
+                ${kindHint ? `<p style="font-size: 0.78rem; margin: 6px 0 0;">${kindHint}</p>` : ''}
+                <p style="font-size: 0.8rem; margin: 10px 0;">${safeMessage}</p>
+                ${selfSignedHint ? `<p class="connection-error-hint">${selfSignedHint}</p>` : ''}
+                <div class="connection-error-actions">
+                    <button id="retry-btn" class="action-btn">${retryLabel}</button>
+                    ${proxmoxUrlForLink ? `<button id="open-proxmox-btn" class="action-btn" data-url="${escapeHtml(proxmoxUrlForLink)}">${openLabel}</button>` : ''}
+                </div>
+            </div>
+        `;
+        const retryBtn = document.getElementById('retry-btn');
+        if (retryBtn) {
+            retryBtn.addEventListener('click', () => {
+                delete loadingOverlay.dataset.loadError;
+                fetchAndRender(true);
+            });
+        }
+        const openProxmoxBtn = document.getElementById('open-proxmox-btn');
+        if (openProxmoxBtn) {
+            openProxmoxBtn.addEventListener('click', () => {
+                const url = openProxmoxBtn.getAttribute('data-url') || '';
+                if (url) chrome.tabs.create({ url });
+            });
+        }
     }
 
     const fetchAndRender = async (showLoading = false) => {
         let suppressLoadingHide = false;
+        let connectionOverlayShown = false;
         if (showLoading) {
             delete loadingOverlay.dataset.loadError;
             resetLoadingOverlayContent();
@@ -2984,6 +3287,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                         allResources = prev && prev.length ? prev : [];
                         if (prev && prev.length) {
                             resourcesByClusterId.set(clusterId, prev);
+                        } else {
+                            showConnectionErrorOverlay(err);
+                            suppressLoadingHide = true;
+                            connectionOverlayShown = true;
                         }
                     }
                 }
@@ -3014,61 +3321,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             filterAndRender();
             renderScriptNodeOptions(allResources);
             await syncFailoverFromResources();
-            dismissLoadingErrorOverlayIfPresent();
+            if (!connectionOverlayShown) {
+                dismissLoadingErrorOverlayIfPresent();
+            }
             evaluateSessionBanner();
         } catch (error) {
             console.error('Proxmox API Error:', error);
             suppressLoadingHide = true;
             if (showLoading) {
-                loadingOverlay.dataset.loadError = '1';
-                const safeMessage = escapeHtml(error && typeof error.message === 'string' ? error.message : error);
-                const title = escapeHtml(chrome.i18n.getMessage('connectionFailed') || 'Connection Failed');
-                const retryLabel = escapeHtml(chrome.i18n.getMessage('retry') || 'Retry');
-                const kind = categorizeConnectionError(error);
-                const kindHintKey = {
-                    network: 'connectionFailedKindNetwork',
-                    selfsigned: 'connectionFailedKindSelfSigned',
-                    tls: 'connectionFailedKindTls',
-                    auth: 'connectionFailedKindAuth',
-                    timeout: 'connectionFailedKindTimeout',
-                    'https-only': 'connectionFailedKindHttpsOnly'
-                }[kind] || '';
-                const kindHint = kindHintKey ? escapeHtml(chrome.i18n.getMessage(kindHintKey) || '') : '';
-                const selfSignedHint = (kind === 'selfsigned' || kind === 'tls' || kind === 'network' || kind === 'unknown')
-                    ? escapeHtml(chrome.i18n.getMessage('connectionFailedSelfSignedHint') || '')
-                    : '';
-                const proxmoxUrlForLink = (
-                    clusters[activeClusterTabId]?.proxmoxUrl ||
-                    settings.proxmoxUrl ||
-                    ''
-                ).replace(/\/$/, '');
-                const openLabel = escapeHtml(chrome.i18n.getMessage('connectionOpenProxmoxBtn') || 'Open Proxmox URL');
-                loadingOverlay.innerHTML = `
-                    <div style="color:var(--error); padding: 20px;">
-                        <p><strong>${title}</strong></p>
-                        ${kindHint ? `<p style="font-size: 0.78rem; margin: 6px 0 0;">${kindHint}</p>` : ''}
-                        <p style="font-size: 0.8rem; margin: 10px 0;">${safeMessage}</p>
-                        ${selfSignedHint ? `<p class="connection-error-hint">${selfSignedHint}</p>` : ''}
-                        <div class="connection-error-actions">
-                            <button id="retry-btn" class="action-btn">${retryLabel}</button>
-                            ${proxmoxUrlForLink ? `<button id="open-proxmox-btn" class="action-btn" data-url="${escapeHtml(proxmoxUrlForLink)}">${openLabel}</button>` : ''}
-                        </div>
-                    </div>
-                `;
-                const retryBtn = document.getElementById('retry-btn');
-                if (retryBtn) {
-                    retryBtn.addEventListener('click', () => {
-                        delete loadingOverlay.dataset.loadError;
-                        fetchAndRender(true);
-                    });
-                }
-                const openProxmoxBtn = document.getElementById('open-proxmox-btn');
-                if (openProxmoxBtn) {
-                    openProxmoxBtn.addEventListener('click', () => {
-                        const url = openProxmoxBtn.getAttribute('data-url') || '';
-                        if (url) chrome.tabs.create({ url });
-                    });
-                }
+                showConnectionErrorOverlay(error);
             }
         } finally {
             if (showLoading && !suppressLoadingHide) {
@@ -3104,6 +3365,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         resourceList.innerHTML = '';
         clearAllPendingPowerConfirmations();
         renderClusterDashboard();
+        renderBackupJobsPanel();
 
         // Sort: Nodes first, then Running VMs, then Stopped VMs
         const sorted = resources.filter(r => ['node', 'qemu', 'lxc'].includes(r.type)).sort((a, b) => {
@@ -3199,7 +3461,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (showNodeChip) {
                 nodeChipEl = document.createElement('span');
                 nodeChipEl.className = 'subtitle-chip subtitle-node';
-                nodeChipEl.textContent = res.node;
+                const nodeNameEl = document.createElement('span');
+                nodeNameEl.className = 'row-node-name';
+                nodeNameEl.textContent = res.node;
+                nodeChipEl.appendChild(nodeNameEl);
                 if (subtitleEl && osTag?.parentElement === subtitleEl) {
                     subtitleEl.insertBefore(nodeChipEl, osTag);
                 } else {
@@ -3317,6 +3582,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             updateUsageStats(item, res);
 
             const renderResourceDetails = (details) => {
+                if (!details) return;
+                res.__details = details;
+                if (details.ip) res.ip = details.ip;
                 updateUsageStats(item, res);
 
                 if (details.os) {
@@ -3391,8 +3659,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (!resourceApi) return;
                 if (!(res.status === 'running' || res.status === 'online' || res.type === 'node')) return;
                 const cacheKey = getResourceKey(res);
-                const cachedDetails = detailsCache.get(cacheKey);
+                const cachedDetails = detailsCache.get(cacheKey) || res.__details;
                 if (cachedDetails) {
+                    // Suche und Filter bauen die Zeile neu. Die schon geladenen Details bleiben sichtbar.
                     detailsLoaded = true;
                     renderResourceDetails(cachedDetails);
                     return;
@@ -3590,6 +3859,17 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
 
             setupSnapshotsSection(item, res, resourceApi);
+            const backupGuestBtn = item.querySelector('.backup-guest-btn');
+            const backupGuestActions = item.querySelector('.backup-guest-actions');
+            if (backupGuestBtn && (res.type === 'qemu' || res.type === 'lxc')) {
+                backupGuestActions?.classList.remove('hidden');
+                backupGuestBtn.onclick = (event) => {
+                    event.stopPropagation();
+                    openBackupConfirm(res, resourceApi);
+                };
+            } else {
+                backupGuestActions?.classList.add('hidden');
+            }
 
             // Console and Spice Logic
             if (res.type === 'node') {
@@ -3873,7 +4153,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (!pageReady || Date.now() >= deadlineMs) {
                     return { ok: false, reason: 'timeout_or_no_effect' };
                 }
-                const terminalReadyDeadlineMs = Math.min(deadlineMs, Date.now() + 450);
+                const terminalReadyDeadlineMs = Math.min(deadlineMs, Date.now() + (isFirefoxRuntime() ? 2500 : 450));
                 const terminalReady = await waitForTerminalReady(tabId, terminalReadyDeadlineMs, { wasNewTab });
                 if (Date.now() >= deadlineMs) {
                     return { ok: false, reason: 'timeout_or_no_effect' };
@@ -3899,17 +4179,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function openConsole(node, type, vmid, name, apiOverride = null, clusterId = null) {
         const targetApi = apiOverride || api;
         if (!targetApi) return null;
-        const clusterUrl = clusterId && clusters[clusterId]?.proxmoxUrl
+        const clusterUrl = targetApi.currentUrl || (clusterId && clusters[clusterId]?.proxmoxUrl
             ? clusters[clusterId].proxmoxUrl
-            : settings.proxmoxUrl;
-        debugStatus.style.display = 'block';
-        debugStatus.textContent = 'Checking session...';
+            : settings.proxmoxUrl);
 
         try {
             const hasSession = await targetApi.checkSession();
 
             if (!hasSession) {
-                debugStatus.textContent = 'Session invalid. Login required.';
                 pendingSessionLoginUrl = (clusterUrl || settings.proxmoxUrl || '').trim().replace(/\/$/, '');
                 const sessionErrorHost = document.getElementById('session-error-host');
                 if (sessionErrorHost) {
@@ -3959,8 +4236,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
                 if (consoleTab) {
                     const updatedTab = await chrome.tabs.update(consoleTab.id, { url, active: true });
-                    debugStatus.textContent = 'Updated existing console tab.';
-                    setTimeout(() => { debugStatus.style.display = 'none'; }, 2000);
                     return { tabId: updatedTab?.id || consoleTab.id || null, wasNewTab: false };
                 }
             } else if (mode === 'duplicate') {
@@ -3992,19 +4267,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
                 if (existingTab) {
                     const updatedTab = await chrome.tabs.update(existingTab.id, { active: true });
-                    debugStatus.textContent = 'Focusing existing tab.';
-                    setTimeout(() => { debugStatus.style.display = 'none'; }, 2000);
                     return { tabId: updatedTab?.id || existingTab.id || null, wasNewTab: false };
                 }
             }
 
-            debugStatus.textContent = 'Opening console...';
             const createdTab = await chrome.tabs.create({ url });
-            setTimeout(() => { debugStatus.style.display = 'none'; }, 2000);
             return { tabId: createdTab?.id || null, wasNewTab: true };
         } catch (e) {
             console.error('[Popup] Failed to open console:', e);
-            debugStatus.textContent = `Error: ${e.message}`;
             const url = targetApi.getConsoleUrl(node, type, vmid, name);
             if (url) {
                 const fallbackTab = await chrome.tabs.create({ url });
@@ -4026,17 +4296,21 @@ document.addEventListener('DOMContentLoaded', async () => {
             const url = URL.createObjectURL(blob);
             const filename = `${res.name || res.vmid}.vv`;
             
-            chrome.downloads.download({
+                    chrome.downloads.download({
                 url: url,
                 filename: filename,
                 conflictAction: 'overwrite',
                 saveAs: false
             }, (downloadId) => {
                 if (downloadId) {
-                    // Listen for when the download is actually complete
+                    // Firefox öffnet die Datei erst nach dem Klick «Öffnen». Chrome behält den bisherigen Weg.
                     const onDownloadChanged = (delta) => {
                         if (delta.id === downloadId && delta.state && delta.state.current === 'complete') {
                             chrome.downloads.onChanged.removeListener(onDownloadChanged);
+                            if (isFirefoxRuntime()) {
+                                showSpiceOpenButton(downloadId);
+                                return;
+                            }
                             chrome.downloads.open(downloadId);
                         }
                     };
@@ -4045,10 +4319,27 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
         } catch (error) {
             const message = `Failed to get SPICE proxy: ${error.message}`;
-            debugStatus.style.display = 'block';
-            debugStatus.textContent = message;
             setInlineSettingsStatus(message, 'error');
         }
+    }
+
+    function showSpiceOpenButton(downloadId) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.id = document.getElementById('spice-open-btn') ? `spice-open-btn-${downloadId}` : 'spice-open-btn';
+        button.className = 'spice-open-btn';
+        button.textContent = chrome.i18n.getMessage('spiceOpenBtn') || 'Open';
+        button.addEventListener('click', async () => {
+            try {
+                await chrome.downloads.open(downloadId);
+            } catch (_error) {
+                setInlineSettingsStatus(
+                    chrome.i18n.getMessage('spiceOpenFailed') || 'Open the saved SPICE file yourself.',
+                    'error'
+                );
+            }
+        });
+        document.body.appendChild(button);
     }
 
     function hasAnyActiveFilter() {
@@ -4131,7 +4422,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             // 2. Status filter (OR within enabled statuses)
             const normalizedStatus = res?.type === 'node'
                 ? (res.status === 'online' ? 'running' : res.status === 'offline' ? 'stopped' : res.status)
-                : res.status;
+                : ((res.status === 'paused' || res.status === 'suspended') ? 'running' : res.status);
             if (!activeFilters.statuses.length || !activeFilters.statuses.includes(normalizedStatus)) {
                 return false;
             }
@@ -4226,16 +4517,23 @@ document.addEventListener('DOMContentLoaded', async () => {
             memBar.style.width = `${memPerc}%`;
             memValue.textContent = `${formatBytes(res.mem)} / ${formatBytes(res.maxmem)}`;
 
+            const rowCpu = container.querySelector('.row-cpu-value');
+            const rowMem = container.querySelector('.row-mem-value');
+            const rowDisk = container.querySelector('.row-disk-value');
+            if (rowCpu) rowCpu.textContent = `${Math.round(res.cpu * 100)}%`;
+            if (rowMem) rowMem.textContent = res.maxmem > 0 ? `${Math.round(res.mem / res.maxmem * 100)}%` : '–';
+            if (rowDisk) rowDisk.textContent = res.maxdisk > 0 ? `${Math.round((res.disk || 0) / res.maxdisk * 100)}%` : '–';
+
             // IO Stats
             if (ioDiskValue) {
                 const read = formatBytes(res.diskread || 0);
                 const write = formatBytes(res.diskwrite || 0);
-                ioDiskValue.textContent = `R: ${read}/s W: ${write}/s`;
+                ioDiskValue.textContent = `R: ${read} W: ${write}`;
             }
             if (ioNetValue) {
                 const inNet = formatBytes(res.netin || 0);
                 const outNet = formatBytes(res.netout || 0);
-                ioNetValue.textContent = `IN: ${inNet}/s OUT: ${outNet}/s`;
+                ioNetValue.textContent = `IN: ${inNet} OUT: ${outNet}`;
             }
 
             // Node specifics
@@ -4467,7 +4765,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (res.status === 'running') guestsRunning += 1;
                 if (typeof res.maxdisk === 'number' && res.maxdisk > 0) {
                     diskMax += res.maxdisk;
-                    if (res.type === 'lxc' && typeof res.disk === 'number') {
+                    if (typeof res.disk === 'number') {
                         diskUsed += res.disk;
                     }
                 }
@@ -4585,32 +4883,54 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
+    function taskClusterTargets() {
+        const multiTab = activeClusterTabId === ALL_CLUSTERS_TAB_ID || activeClusterTabId === FAVORITES_TAB_ID;
+        if (!multiTab && activeClusterTabId && clusters[activeClusterTabId]) {
+            const cluster = clusters[activeClusterTabId];
+            return [{ cluster, api: apiClients.get(cluster.id) || api }];
+        }
+        return getEnabledClusters().map((cluster) => ({
+            cluster,
+            api: apiClients.get(cluster.id) || null
+        }));
+    }
+
+
     async function renderClusterTasksPanel() {
         if (!clusterTasksPanel || !clusterTasksList) return;
-        if (!showClusterDashboardEnabled || !hasConfiguredCluster()) {
+        if (!hasConfiguredCluster()) {
+            clusterTasksPanel.classList.add('hidden');
+            clusterTasksList.innerHTML = '';
+            if (clusterTasksCluster) clusterTasksCluster.textContent = '';
+            return;
+        }
+        const targets = taskClusterTargets().filter((entry) => entry.api);
+        if (!targets.length) {
             clusterTasksPanel.classList.add('hidden');
             clusterTasksList.innerHTML = '';
             return;
         }
-        const taskApi = getDashboardTaskApi();
-        if (!taskApi) {
-            clusterTasksPanel.classList.add('hidden');
-            clusterTasksList.innerHTML = '';
-            return;
-        }
+        const clusterLabel = targets.map((entry) => entry.cluster.name).filter(Boolean).join(' · ');
+        if (clusterTasksCluster) clusterTasksCluster.textContent = clusterLabel;
         clusterTasksPanel.classList.remove('hidden');
         if (clusterTasksLoading) return;
         clusterTasksLoading = true;
         clusterTasksList.textContent = chrome.i18n.getMessage('tasksLoading') || 'Loading tasks...';
         try {
-            const tasks = await taskApi.getClusterTasks({ limit: 12 });
+            const collected = [];
+            for (const entry of targets) {
+                const tasks = await entry.api.getClusterTasks({ limit: 12 });
+                (Array.isArray(tasks) ? tasks : []).forEach((task) => {
+                    collected.push({ task, clusterName: entry.cluster.name });
+                });
+            }
             clusterTasksList.innerHTML = '';
-            if (!Array.isArray(tasks) || tasks.length === 0) {
+            if (!collected.length) {
                 clusterTasksList.textContent = chrome.i18n.getMessage('tasksEmpty') || 'No recent tasks.';
                 return;
             }
-            const sorted = [...tasks].sort((a, b) => Number(b.starttime || 0) - Number(a.starttime || 0));
-            sorted.slice(0, 12).forEach((task) => {
+            const sorted = collected.sort((a, b) => Number(b.task.starttime || 0) - Number(a.task.starttime || 0));
+            sorted.slice(0, 12).forEach(({ task, clusterName }) => {
                 const row = document.createElement('div');
                 row.className = 'cluster-task-row';
 
@@ -4630,7 +4950,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 typeEl.textContent = task.type || 'task';
                 const metaEl = document.createElement('span');
                 metaEl.className = 'cluster-task-meta';
-                metaEl.textContent = describeTask(task);
+                metaEl.textContent = [clusterName, describeTask(task)].filter(Boolean).join(' · ');
                 info.append(typeEl, metaEl);
 
                 const time = document.createElement('span');
@@ -4647,6 +4967,152 @@ document.addEventListener('DOMContentLoaded', async () => {
             clusterTasksLoading = false;
         }
     }
+
+    function backupJobEnabled(job) {
+        return job?.enabled !== 0 && job?.enabled !== false && job?.enabled !== '0';
+    }
+
+    function formatBackupGuests(job) {
+        if (job?.all === 1 || job?.all === true || job?.all === '1') return 'all';
+        if (job?.pool) return String(job.pool);
+        return String(job?.vmid || '').trim();
+    }
+
+    async function renderBackupJobsPanel() {
+        if (!backupJobsPanel || !backupJobsList) return;
+        if (!hasConfiguredCluster()) {
+            backupJobsPanel.classList.add('hidden');
+            backupJobsList.innerHTML = '';
+            backupJobsCache = [];
+            return;
+        }
+        const targets = taskClusterTargets().filter((entry) => entry.api?.getBackupJobs);
+        if (!targets.length) {
+            backupJobsPanel.classList.add('hidden');
+            backupJobsList.innerHTML = '';
+            backupJobsCache = [];
+            return;
+        }
+        backupJobsPanel.classList.remove('hidden');
+        try {
+            const rows = [];
+            for (const entry of targets) {
+                const jobs = await entry.api.getBackupJobs();
+                (Array.isArray(jobs) ? jobs : []).forEach((job) => {
+                    rows.push({ job, cluster: entry.cluster, api: entry.api });
+                });
+            }
+            backupJobsCache = rows;
+            backupJobsList.innerHTML = '';
+            if (!rows.length) {
+                backupJobsList.textContent = chrome.i18n.getMessage('backupJobsEmpty') || 'No backup jobs.';
+                return;
+            }
+            rows.forEach(({ job, cluster }) => {
+                const row = document.createElement('div');
+                row.className = 'backup-job-row';
+                if (!backupJobEnabled(job)) row.classList.add('is-disabled');
+                const enabledLabel = backupJobEnabled(job)
+                    ? (chrome.i18n.getMessage('backupJobEnabled') || 'enabled')
+                    : (chrome.i18n.getMessage('backupJobDisabled') || 'disabled');
+                row.textContent = [
+                    cluster.name,
+                    job.id,
+                    job.schedule,
+                    job.storage,
+                    formatBackupGuests(job),
+                    job.mode,
+                    enabledLabel
+                ].filter(Boolean).join(' · ');
+                backupJobsList.appendChild(row);
+            });
+        } catch (error) {
+            backupJobsCache = [];
+            backupJobsList.innerHTML = '';
+            backupJobsList.textContent = chrome.i18n.getMessage('backupJobsLoadFailed') || 'Could not load backup jobs.';
+        }
+    }
+
+    function backupStoragesForGuest(guest) {
+        const names = new Set();
+        allResources.forEach((resource) => {
+            if (resource.type !== 'storage') return;
+            if (guest?.node && resource.node && resource.node !== guest.node) return;
+            if (guest?.__clusterId && resource.__clusterId && resource.__clusterId !== guest.__clusterId) return;
+            const content = String(resource.content || '');
+            if (content && !content.split(',').map((part) => part.trim()).includes('backup')) return;
+            if (resource.storage) names.add(resource.storage);
+        });
+        return Array.from(names);
+    }
+
+    function closeBackupConfirm() {
+        pendingBackup = null;
+        backupConfirm?.classList.add('hidden');
+        backupConfirmJobWrap?.classList.add('hidden');
+        backupConfirmStorageWrap?.classList.add('hidden');
+    }
+
+    function openBackupConfirm(guest, resourceApi) {
+        if (!backupConfirm || !guest) return;
+        const guestName = guest.name || String(guest.vmid || '');
+        const jobs = backupJobsCache
+            .filter((entry) => !guest.__clusterId || entry.cluster.id === guest.__clusterId)
+            .map((entry) => entry.job);
+        pendingBackup = { guest, resourceApi, jobs };
+        const plan = resolveManualBackupPlan(jobs, guest);
+        backupConfirmText.textContent = `Start a backup of ${guestName}?`;
+        backupConfirmJobWrap.classList.toggle('hidden', plan.kind !== 'choose-job');
+        backupConfirmStorageWrap.classList.toggle('hidden', plan.kind !== 'choose-storage');
+        if (plan.kind === 'choose-job' && backupConfirmJob) {
+            backupConfirmJob.innerHTML = '';
+            plan.jobs.forEach((job) => {
+                const option = document.createElement('option');
+                option.value = job.id;
+                option.textContent = [job.id, job.storage, job.mode].filter(Boolean).join(' · ');
+                backupConfirmJob.appendChild(option);
+            });
+        }
+        if (plan.kind === 'choose-storage' && backupConfirmStorage) {
+            backupConfirmStorage.innerHTML = '';
+            backupStoragesForGuest(guest).forEach((storage) => {
+                const option = document.createElement('option');
+                option.value = storage;
+                option.textContent = storage;
+                backupConfirmStorage.appendChild(option);
+            });
+        }
+        backupConfirm.classList.remove('hidden');
+    }
+
+    backupConfirmCancel?.addEventListener('click', () => {
+        closeBackupConfirm();
+    });
+
+    backupConfirmStart?.addEventListener('click', async () => {
+        if (!pendingBackup) return;
+        const { guest, resourceApi, jobs } = pendingBackup;
+        const plan = resolveManualBackupPlan(jobs, guest, {
+            jobId: backupConfirmJob?.value,
+            storage: backupConfirmStorage?.value
+        });
+        if (plan.kind !== 'single' || !plan.storage) {
+            backupConfirmText.textContent = chrome.i18n.getMessage('backupConfirmNoStorage')
+                || 'Choose a backup storage before starting.';
+            return;
+        }
+        try {
+            await resourceApi.startGuestBackup(guest.node, {
+                vmid: guest.vmid,
+                storage: plan.storage,
+                mode: plan.mode || 'snapshot'
+            });
+            closeBackupConfirm();
+            await renderClusterTasksPanel();
+        } catch (error) {
+            backupConfirmText.textContent = `${chrome.i18n.getMessage('backupStartFailed') || 'Backup failed:'} ${error.message || error}`;
+        }
+    });
 
     clusterTasksRefreshBtn?.addEventListener('click', () => {
         renderClusterTasksPanel();

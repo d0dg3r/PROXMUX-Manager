@@ -1,3 +1,7 @@
+.hidden {
+    display: none !important;
+}
+
 :root {
     --ui-scale: 1;
     /* Brand Colors */

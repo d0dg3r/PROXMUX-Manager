@@ -1,169 +1,150 @@
 # PROXMUX Manager - Technical Architecture
 
-This document describes the technical architecture and design patterns of the PROXMUX Manager Chrome Extension.
+This document describes the technical architecture of PROXMUX Manager.
 
 ## 1. Overview
-PROXMUX Manager is a Chrome Extension (Manifest V3) designed to manage Proxmox VE clusters. It follows a modular architecture separating API logic from the user interface.
+PROXMUX Manager is a Manifest V3 extension for monitoring and operating Proxmox VE clusters. Chrome uses the Side Panel as the default surface. Firefox Desktop from 140.0 uses the Firefox-Sidebar as the default surface. The Floating Window is the wide workspace beside the browser. There is no separate web application. Two packages are built from one source.
 
 ## 2. Component Diagram
 
 ```mermaid
 graph TD
-    UI[Popup / Side Panel / Floating Window] --> API[ProxmoxAPI Library]
-    UI --> CS[CommunityScripts Provider]
+    UI[Side Panel / Firefox-Sidebar / Floating Window / Options] --> API[ProxmoxAPI Library]
+    UI --> CS[Script Store Provider]
+    UI --> BJ[Backup Job Rules]
     UI --> WL[WindowLauncher Utility]
-    BG[Background Service Worker] --> UI
+    BG[Background Service Worker or Firefox event page] --> UI
     BG --> SidePanel[chrome.sidePanel API]
+    BG --> Sidebar[browser.sidebarAction API]
     BG --> WinAPI[chrome.windows API]
+    BG --> Display[chrome.system.display]
     API --> PVE[Proxmox VE API]
     UI --> Storage[chrome.storage.local]
     API --> Cookies[chrome.cookies API]
     UI --> Tabs[chrome.tabs API]
-    CS --> CSWebsite[community-scripts.org]
+    CS --> GitHub[GitHub tree and raw files]
+    CS --> CSWebsite[community-scripts.org opened script page]
+    UI --> Fonts[Google Fonts]
 ```
 
 ## 3. Core Components
 
 ### 3.1 ProxmoxAPI (`lib/proxmox-api.js`)
-The heart of the extension. It encapsulates all communication with the Proxmox VE API.
-- **Authentication**: Uses `PVEAPIToken` for all resource-related requests.
-- **Session Management**: Specifically checks for the `PVEAuthCookie` using the `chrome.cookies` API to ensure interactive consoles (noVNC, Shell) can be opened without 401 errors.
-- **Failover Logic**: Implements a retry mechanism that automatically switches to discovered cluster nodes if the primary node is unreachable.
-- **Snapshot Management**: Exposes `getSnapshots`, `createSnapshot`, `deleteSnapshot`, and `rollbackSnapshot` for QEMU and LXC guests, used by the per-resource snapshot drawer.
-- **Cluster Tasks**: `getClusterTasks({ limit, source, errors })` powers the recent-tasks panel below the dashboard.
+- **Authentication**: Uses `PVEAPIToken` for resource requests.
+- **Session Management**: Checks `PVEAuthCookie` so interactive consoles can open. Consoles and the session check use the failover host that served the list.
+- **Failover Logic**: Retries discovered cluster nodes if the primary node is unreachable.
+- **Snapshot Management**: `getSnapshots`, `createSnapshot`, `deleteSnapshot`, and `rollbackSnapshot` for QEMU and LXC guests.
+- **Cluster Tasks**: `getClusterTasks({ limit, source, errors })` feeds the task panel. The panel stays visible without the dashboard and names the cluster.
+- **Backup Jobs**: `getBackupJobs()` reads `GET /cluster/backup`. A manual backup posts to `/nodes/{node}/vzdump`. Jobs are view-only.
 - **Pause / Resume / Suspend**: `vmAction` accepts `pause`, `resume`, and `suspend` for QEMU guests.
-- **Connection Diagnostics**: `categorizeConnectionError` classifies request failures into `selfsigned`, `tls`, `network`, `timeout`, `auth`, `https-only`, `permission`, and `unknown`. Certificate and TLS messages map to `selfsigned` / `tls`; generic fetch failures stay `network`. The UI still offers an `Open Proxmox URL` action for those kinds so a self-signed certificate can be accepted.
-- **Effective API origin**: After failover, `currentUrl` is the live host. `getConsoleUrl()` and `checkSession()` use that origin instead of only the configured primary URL.
+- **Connection Diagnostics**: `categorizeConnectionError` classifies request failures into `selfsigned`, `tls`, `network`, `timeout`, `auth`, `https-only`, `permission`, and `unknown`. Certificate messages map to `selfsigned`, TLS messages map to `tls`, and generic fetch failures stay `network`. The connection overlay is reachable on a single-cluster tab and still offers `Open Proxmox URL` so a self-signed certificate can be accepted.
+- **Effective API origin**: After failover, `currentUrl` is the live host. `getConsoleUrl()` and `checkSession()` use that origin. On Firefox, a cookie hit alone does not prove the session.
 - **Failover URL derivation**: Node names become failover hosts only when they are already an IP/FQDN or can be derived as a sibling of the primary hostname (`pve1.lan` + `pve2` → `pve2.lan`). Bare short names are not stored.
 
 ### 3.2 UI Layer (`popup/`)
-The extension uses a shared UI for Side Panel and Floating Window contexts.
-- **`popup.html`**: Defines the searchable resource list, cluster dashboard, recent tasks panel, and filter system.
-- **`popup.js`**: Handles state management, filtering, inline settings view toggling, and event delegation. It interacts with `ProxmoxAPI` to fetch data and launch consoles.
-- **Adaptive Density Controls**: Global `uiScale` is applied as a CSS variable and synchronized live across popup/sidepanel/options via storage events.
-- **Multi-Cluster Tabs**: Supports per-cluster context tabs plus an `All Clusters` aggregation mode, including scoped UI state persistence. Aggregated refresh uses independent per-cluster fetches; failures are surfaced per tab and in a banner without discarding successful clusters. Cached per-cluster resource maps are only fully rebuilt in aggregated views so single-tab refreshes preserve other clusters' last-known lists.
-- **Cluster Dashboard**: Optional aggregated CPU/memory/storage tiles plus node and guest health, gated by `showClusterDashboard`.
-- **Session Banner**: Proactively warns when the active cluster has no `PVEAuthCookie` — the resource list still works through the API token, but consoles will need a sign-in. Per-cluster dismiss is in-memory.
-- **Empty-State Hints**: The resource list renders explanatory hints when empty (no matches, cluster empty, or not connected) rather than appearing silently broken.
-- **Group by Node**: Optional grouping of resources with sticky group headers, gated by `groupByNode`.
-- **Auto-Refresh**: Configurable interval per active tab via `autoRefreshIntervalSeconds`; pauses while inline settings are open and resumes after manual refresh.
-- **Power Confirmations**: Two-step in-extension confirmation for destructive actions (`stop`, `shutdown`, `reboot`, `pause`, `resume`, `suspend`) on guests and nodes; suppressible via `skipPowerConfirmations`.
-- **Snapshot Drawer**: Lazy-loaded list, create/delete/rollback flow inside the resource detail card with localized confirmations and inline feedback.
-- **Lazy + Throttled Detail Fetch**: Per-resource OS/IP/disks fetches run only when a card is expanded (or `expandDetailsByDefault` is enabled) and are capped at four concurrent requests, keeping initial render fast on large clusters.
-- **No-Config Guided Entry**: Provides direct CTA routing to either `Cluster` configuration or `Backup & Restore` import-first onboarding.
-- **Status + Metrics Readability**: Resource status indicators/filters and stat-row value alignment are tuned for consistent visual scanning in dense lists.
-- **i18n**: Fully localized using `chrome.i18n` for English and German.
+Side Panel, Firefox-Sidebar, and Floating Window share one UI.
+- **Zeilenkonsole**: Resources are dense rows. Each row shows name, type, CPU, RAM, and disk. The Floating Window also shows ID, node, and IP. The Side Panel and the Firefox-Sidebar omit those three fields.
+- **Expanded row**: Status, uptime, disk, power actions, snapshots, and a manual backup for the selected guest.
+- **Adaptive Density Controls**: Global `uiScale` is applied as a CSS variable and synchronized live across surfaces. Theme and scale save immediately.
+- **Multi-Cluster Tabs**: Per-cluster tabs plus `All Clusters` and `Favorites`. Aggregated refresh uses independent per-cluster fetches.
+- **Cluster Dashboard**: Optional aggregated CPU, memory, and storage tiles, gated by `showClusterDashboard`. Storage counts QEMU disk usage.
+- **Session Banner**: Warns when a cluster has no `PVEAuthCookie`. Dismissing one banner keeps other missing logins visible.
+- **Empty-State Hints**: The resource list explains an empty result instead of appearing silently broken.
+- **Group by Node**: Optional grouping with sticky headers, gated by `groupByNode`.
+- **Auto-Refresh**: Configurable interval; pauses while Settings are open.
+- **Power Confirmations**: Two-step confirmation for destructive actions. Skipping power confirmations does not skip the backup confirmation.
+- **Backup Jobs**: Dense list of the active cluster jobs under the resources. Disabled jobs stay visible and supply neither storage nor mode.
+- **Script Store**: Detail stage. Exactly one script. Assisted Install stays locked until a script is opened. The side surface and the Floating Window share the selected script.
+- **Lazy Detail Fetch**: OS, IP, and disks load when a row expands and survive search, filter, and refresh.
+- **Onboarding**: Shown while no cluster with URL and token is stored, on the side surface, the Floating Window, and the options page. Paths are Configure, token help, and Settings-Backup import.
+- **i18n**: English and German. German copy uses Swiss spelling.
 
 ### 3.3 Action Routing Layer (`background.js`, `lib/window-launcher.js`)
-- **`background.js`**: Handles toolbar click behavior and routes action open mode (Side Panel or Floating Window) based on saved settings.
-- **`lib/window-launcher.js`**: Encapsulates floating window lifecycle and extension URL launch helpers.
+- **`background.js`**: Routes the toolbar click to the side surface or the Floating Window. Chrome opens the Side Panel. Firefox opens the Firefox-Sidebar from the same user action.
+- **`lib/window-launcher.js`**: Keeps exactly one Floating Window. Size and position persist. If the remembered position is on no screen, the window opens on the current screen at the remembered size. The window is not always on top. Chrome uses `system.display` for that check. Firefox has no `system.display` and no `windows.onBoundsChanged`; geometry is stored from focus changes, a short poll, and the floating page itself.
+- Opening the side surface leaves an already open Floating Window open. The surfaces share cluster, filter, selection, search, expanded row, open Settings, and the selected script.
+- **Packages**: `scripts/build-packages.js` writes `dist/chrome` and `dist/firefox`. The Chrome package keeps the service worker, Side Panel, and Chrome permissions. The Firefox package uses `sidebar_action`, an event-page background, Gecko id `proxmux-manager@proxmux.devops-geek`, and minimum version 140.0. It has no Side Panel, no service worker, and no toolbar popup.
 
 ### 3.4 Data Storage
-Uses `chrome.storage.local` to store:
-- Cluster map (`clusters`) with per-cluster credentials and active cluster context (`activeClusterId`, `activeClusterTabId`).
-- API Credentials legacy fallback keys (kept synchronized for compatibility).
-- Failover node URLs per cluster (`clusters[id].failoverUrls`, discovered from live node lists).
-- User preferences (theme, display settings, toolbar click mode).
-- Cluster overview preferences (`showClusterDashboard`, `groupByNode`, `autoRefreshIntervalSeconds`, `skipPowerConfirmations`).
-- Global UI scale (`uiScale`) for unified sizing across all extension surfaces.
-- SSH export preferences (global defaults, key catalog, per-host overrides, shared host defaults, selected export format).
-- Community Scripts catalog/details cache and cache TTL settings.
+`chrome.storage.local` stores:
+- Cluster map and active cluster context.
+- API tokens and settings. Tokens are not encrypted at rest by the extension.
+- Failover node URLs per cluster.
+- Theme, display chips, toolbar click mode, UI scale, console tab mode.
+- SSH export preferences, including export format.
+- Script Store catalog and opened-page caches, cache TTL, and default script node.
+- Selected script slug, Settings view state, Floating Window id and geometry.
+- `settingsMigrationVersion` after the automatic forward migration.
 
-Uses `localStorage` for popup session UX state:
-- Last search query.
-- Last active type/status filters.
-- Last expanded resource item.
+`localStorage` keeps popup session state such as search, filters, and the expanded row.
+
+A Settings-Backup file is encrypted with the password chosen at export. Old password-encrypted backups still import. Existing clusters and tokens keep working. The forward migration writes missing `sshExportFormat` and `settingsMigrationVersion`. A failed migration deletes nothing. This release adds no new token encryption.
 
 ## 4. Key Flows
 
 ### 4.1 Resource Loading & Failover
-1. Extension triggers `api.getResources()` on the relevant `ProxmoxAPI` client (per cluster).
-2. `ProxmoxAPI` tries the primary URL.
-3. If it fails (Network Error), it iterates through that client’s `failoverUrls`.
-4. On success, it updates the `currentUrl` for the current session and returns data.
-5. `popup.js` runs `syncFailoverFromResources()` after a successful render to derive node-based failover URL lists **per cluster**, persist them on `clusters[id].failoverUrls` via `saveClustersState`, and refresh `apiClients`.
-6. In `All Clusters` / `Favorites`, fetches run in parallel with `Promise.allSettled`; failures record `clusterLoadErrors`, keep prior resources for that cluster when available, and still render other clusters.
+1. The extension calls `api.getResources()` on the relevant client.
+2. `ProxmoxAPI` tries the primary URL, then that cluster's failover URLs.
+3. After a successful render, failover URLs are stored per cluster.
+4. In `All Clusters` / `Favorites`, fetches run in parallel. One failed cluster does not discard the others.
 
 ### 4.2 Console Authorization
-Before opening a `novnc` or `shell` URL, the extension:
-1. Calls `api.checkSession()`.
-2. Verifies the presence of `PVEAuthCookie` via `chrome.cookies.get`.
-3. Performs a fallback `fetch` with `credentials: 'include'` to double-check.
-4. If invalid, displays the **Login Required** overlay with the **Proxmox base URL of the cluster** being used; **Log in** opens that URL in a new tab (fallback: active cluster URL from settings context).
+Before opening noVNC or a shell, the extension checks the Proxmox session for that cluster and the failover host. SPICE is offered only for guests whose display is actually SPICE-capable. Without a session, the login overlay names the host to use. Firefox does not treat a cookie hit alone as a session. After a SPICE download, Firefox shows Open and starts the viewer only from that click.
 
 ### 4.3 Power Action Status Synchronization
-Power actions (`start`, `shutdown`, `stop`, `reboot`) are handled with a two-stage strategy:
-1. Send action to Proxmox (`vmAction` / `nodeAction`).
-2. Poll resource status endpoints (`/status/current` or node status) until the target state is confirmed.
-3. Store confirmed state in an in-memory override map (`pendingStatusOverrides`) keyed by resource identity.
-4. During list refresh (`/cluster/resources`), apply overrides to avoid stale cluster cache rollbacks.
-5. Retry refresh with backoff (3s, 6s, 12s) until cluster data catches up and overrides can be cleared.
+1. Send the action to Proxmox.
+2. Poll status until the target state is confirmed.
+3. Keep an in-memory override so a refresh does not roll the row back to a stale state.
 
-This prevents transient UI regressions where a resource successfully changed state but briefly reappeared with the previous state.
+### 4.4 Search and Filter
+Search covers name, tags, and IP. Type and status filters are independent multi-toggle groups. Display chips in the filter row save immediately. Search, filters, and the expanded row are restored when the surface opens again.
 
-### 4.4 Search and Filter UX Flow
-The popup top-bar search pipeline is designed for fast iterative filtering:
-1. User input updates `localStorage` and triggers immediate in-memory filtering.
-2. A context-aware clear control is shown only when a query exists.
-3. Search reset works via clear button and `Escape`, then re-renders the full filtered list.
-4. Type/status filters are independent multi-toggle groups (`Node`, `VM`, `LXC`, `Online`, `Offline`) with OR logic inside each group.
-5. Filter group visibility is controlled by a collapsible toggle with an explicit active/collapsed visual state.
-6. Search, filters, and expanded row state are restored when the popup opens again.
+### 4.5 Script Store and Assisted Install
+1. The catalog list comes from the GitHub tree of community-scripts/ProxmoxVE. TOOLS is a type filter. There is no 180-entry cap.
+2. Opening a script selects it. The install command comes only from the tree path and the allowed raw GitHub URL.
+3. The community-scripts.org page loads only when the script is opened. Only a page that uniquely matches the tree file may fill the detail stage. Start credentials stay hidden until revealed.
+4. Assisted Install copies the command, opens the node shell on the chosen cluster and default script node, and pastes without Enter. The person executes the script. Nothing is executed remotely by the extension.
+5. Success means the command is on the clipboard and the node shell is open. "Automatically pasted" appears only when the command is visible in that open shell.
 
-### 4.5 Community Scripts Assisted Install Flow
-1. Popup loads Community Scripts catalog via hybrid source strategy (API/JSON first, website fallback).
-2. User searches and selects one or more scripts.
-3. Extension fetches detail data on demand (About text + install URL).
-4. Extension builds trusted install commands and copies them to clipboard.
-5. Extension opens target node shell tab; user pastes and executes manually.
+### 4.6 Toolbar Click and Window Mode
+1. The toolbar click opens the Side Panel in Chrome, or the Firefox-Sidebar in Firefox, by default. The saved Floating Window mode opens the Floating Window.
+2. The Floating Window reuses the existing window when one is already open.
+3. The side surface and the Floating Window can stay open together.
 
-### 4.6 Toolbar Click and Window Mode Flow
-1. User clicks the browser action icon.
-2. `background.js` reads cached default click mode (`sidepanel` or `floating`).
-3. For `sidepanel`, the extension opens Side Panel on the last known browser window.
-4. For `floating`, `window-launcher` opens (or reuses) a dedicated floating extension window.
-5. In UI, users can switch context with header actions; opening one mode closes the other when needed.
+### 4.7 Settings
+1. The gear is named Settings and opens the same Settings on the side surface, the Floating Window, and the options page. Firefox names the side choice Firefox-Sidebar.
+2. Tabs cover cluster, display, console tabs, toolbar click, script cache, default script node, Settings-Backup, SSH, help, and about.
+3. Save covers cluster access, console tabs, toolbar click, script cache, and default script node. Test Connection only checks. Save, Test Connection, and Reset stay visible on every Settings tab.
+4. Leaving Settings without Save discards unsaved Save fields. SSH fields save when leaving Settings and when exporting. Invalid SSH fields keep Settings open.
+5. The first Save stores a cluster only after the connection succeeds. A later Save may store credentials even if the host is unreachable.
 
-### 4.7 Inline Settings View Flow
-1. User clicks gear icon in header.
-2. Main resource view is replaced with inline advanced settings inside the same extension surface.
-3. Save/Test actions run in place and write to `chrome.storage.local`.
-4. Gear click or `Escape` toggles back to the main resource list while preserving header controls.
+### 4.8 Settings-Backup
+1. Export collects the settings keys and encrypts them with the chosen password.
+2. Import decrypts, validates, and restores storage. Settings-Backup is the only path between Chrome and Firefox.
+3. A successful import leaves onboarding and shows the list. A failed import stays with the error. An imported Chrome window id is dropped. Script cache content, the Floating Window id, and SSH key files are not part of the backup.
 
-### 4.8 Encrypted Backup / Restore Flow
-1. Export collects selected settings keys from `chrome.storage.local`.
-2. Payload is encrypted via Web Crypto (PBKDF2 + AES-GCM) and downloaded as a JSON backup.
-3. Import decrypts and validates payload, then rewrites storage keys and re-syncs active cluster context.
-4. In no-config mode, import-first UX can hide non-essential actions to keep onboarding focused.
+### 4.9 Factory Reset
+1. Reset asks for a second confirmation.
+2. The reset clears the cluster skeleton, script caches, and the remembered Floating Window id.
+3. The surface returns to onboarding.
 
-### 4.9 Factory Reset Flow (Multi-Cluster)
-1. Reset confirmation is performed in-extension with a two-step click model (no native browser dialog).
-2. Shared reset service creates one default cluster skeleton and removes previous cluster state.
-3. Global defaults are restored (theme/tab mode/display/scripts defaults), legacy credential keys are cleared.
-4. UI runtime state is rehydrated to no-config state and list/tabs are refreshed.
+### 4.10 SSH Config Export
+1. Settings, Extras, holds user, key catalog, per-host overrides, host defaults, and export format.
+2. The extension reads enabled clusters and exports Linux guests that have an address. LXC addresses are not limited to eth0.
+3. Output is OpenSSH, PuTTY `.reg`, or CSV.
 
-### 4.10 SSH Config Export Flow
-1. User opens Settings (options page or inline settings) and configures export options in the `Extras` tab.
-2. Extension reads all enabled clusters with valid API credentials.
-3. For each cluster, extension fetches `/cluster/resources` and resolves host details (IP + OS hints).
-4. Linux-capable resources (nodes, LXCs, Linux VMs) are normalized into lowercase aliases based on visible list names.
-5. If duplicate aliases occur, a cluster suffix is appended only for colliding entries.
-6. Key selection uses a merged catalog: auto-detected common `~/.ssh` keys + manually stored key entries (`id`, `label`, `path`) with path dedupe.
-7. User and key mapping precedence is applied: per-host override first, then global defaults.
-8. Selected key IDs are resolved to concrete `IdentityFile` paths before writing config output.
-9. Shared OpenSSH directive defaults are emitted once in a top `Host *` block.
-10. Global default selected key is emitted as `IdentityFile` only when host defaults do not already define `IdentityFile`.
-11. User-selected export format routes output generation to OpenSSH config, PuTTY `.reg`, or CSV host list.
-12. Extension returns format-specific filename and MIME type for download/copy actions.
-13. Node status normalization maps `online/offline` to `running/stopped` during status filtering to keep node cards aligned with status pills.
+### 4.11 Manual Backup
+1. Backup jobs are listed from `GET /cluster/backup`.
+2. One covering active job supplies storage and mode. Several covering jobs require a choice. Without a covering job the user chooses a backup storage and the mode is snapshot.
+3. The confirmation names the guest. Cancel starts nothing. After start, the task appears in the cluster tasks.
 
 ## 5. Security Model
-- **Token Security**: API Tokens are stored locally in the browser's profile and are never transmitted to any third-party.
-- **Least Privilege**: The extension requests only necessary permissions (`storage`, `tabs`, `downloads`, `sidePanel`, `cookies`, `scripting`).
-- **Isolation**: All API calls are made from the local extension context.
+- **Tokens**: Stored locally in `chrome.storage.local`, not encrypted at rest by the extension, and sent only to the configured Proxmox host.
+- **Settings-Backup**: The exported file is encrypted with the user password. Live storage is not that file.
+- **Third-party requests**: GitHub for the Script Store list and install command, community-scripts.org for the opened script page, Google Fonts for Outfit.
+- **Permissions**: both packages use `storage`, `tabs`, `scripting`, `downloads`, `downloads.open`, `cookies`, and host access for the configured Proxmox hosts and those third-party sources. Chrome also uses `sidePanel` and `system.display`. Firefox declares authentication information and website content as required data collection.
 
 ## 6. Quality and Release Verification
-- **E2E Testing**: Playwright test suite validates popup behavior in a controlled mock environment, including search reset and filter toggle interactions, plus dashboard, session banner, snapshots, and power-confirmation flows.
-- **Visual Asset Pipeline**: Store screenshots are generated by rendering the real popup UI with deterministic API/storage fixtures for cluster overview, connection onboarding, settings, dashboard, session banner, and snapshots.
-- **Screenshot Output Format**: Release screenshots are generated as paired Light+Dark captures (`640x800` each) and combined into a single `1280x800` asset per scene.
-- **Release Discipline**: Version bumps, docs updates, screenshot refresh, and local test validation are treated as mandatory release gates. `npm run check:release` verifies version consistency and English/German locale key parity. The GitHub release ZIP excludes tests, Playwright output, mock tooling, and portfolio sources.
+- **Tests**: Playwright covers the Chrome product surfaces, the library seams, and both install packages. Firefox Desktop is checked on the current Release and the current ESR with `node scripts/check-firefox-runtime.js`.
+- **Screenshots**: Five Chrome `1280x800` images and five Firefox `1280x800` images, light and dark side by side, English UI: Zeilenkonsole, expanded guest with backup jobs, Script Store detail stage, onboarding, and Floating Window. At least one Firefox image shows the Firefox-Sidebar. Start credentials stay hidden. Settings and Settings-Backup are not store images. Chrome images are not reused for Firefox.
+- **Release Discipline**: Version bumps, docs, screenshot refresh, and local tests stay release gates. `npm run check:release` verifies version consistency and English/German locale key parity. The GitHub release ZIP excludes tests, Playwright output, mock tooling, and portfolio sources. Store upload waits until the overhauled UI stands.

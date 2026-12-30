@@ -25,10 +25,10 @@ These are intentionally separate from the audit-fix work. Do not mix them into a
 
 ### Package A — Reliability and scale
 - [ ] **Virtual Scrolling**: Render very large resource lists (100+ guests) with windowing.
-- [ ] **`popup.js` Modularization**: Extract render, filters, power actions, consoles, and inline settings into modules so the 4.8k-line popup file is reviewable and testable.
+- [ ] **`popup.js` Modularization**: Extract render, filters, power actions, consoles, and inline settings into modules so the popup file is reviewable and testable.
 
 ### Package B — Day-2 operations
-- [ ] **Backup Jobs**: View configured Proxmox backup jobs and trigger a manual backup from the UI.
+- [x] **Backup Jobs**: View configured backup jobs and start a confirmed manual backup of the selected guest.
 - [ ] **Bulk Power Actions**: Multi-select mode for batch start/stop/shutdown across selected guests.
 - [ ] **Notifications**: Optional `chrome.notifications` for finished tasks or cluster-offline events.
 

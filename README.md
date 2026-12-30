@@ -7,44 +7,38 @@
   <a href="https://github.com/sponsors/d0dg3r"><img src="https://img.shields.io/static/v1?label=Sponsor&message=%E2%9D%A4&logo=GitHub&color=ff69b4&style=flat-square" alt="Sponsor"></a>
 </p>
 
-# PROXMUX Manager Chrome Extension
+# PROXMUX Manager
 
-A dedicated Chrome Extension for Proxmox VE cluster management, providing instant access to VM, container, and node consoles.
+PROXMUX Manager monitors and operates Proxmox VE clusters in the browser. It runs in Chrome and in Firefox Desktop from version 140.0. It is the same product, not a separate web application.
 
-- **Multi-Cluster Workspace**: Switch between clusters or use an aggregated `All Clusters` view for centralized operations.
-- **Interactive Tags and Filters**: Discover cluster-wide tags and combine them with quick filters for Nodes, VMs, LXCs, and power state.
-- **Uptime and Resource Monitoring**: Track real-time uptime, OS details, IPs, and status in one compact list.
-- **Flexible Launch Modes**: Open PROXMUX in the Side Panel (default) or a persistent floating window.
-- **Intelligent Consoles**: Support for noVNC, SPICE (remote-viewer), and Node Shells.
-- **Encrypted Backup and Restore**: Export/import settings securely with password-protected backups.
-- **Factory Reset Controls**: Reset configuration back to one clean default cluster and global defaults when needed.
-- **Guided No-Config Onboarding**: Start with `Configure` or directly use `Import Settings` for restore-first setup.
-- **Inline Advanced Settings**: Open and edit settings directly inside the current extension view, including Help and About sections.
-- **Community Scripts Assist**: Select scripts, copy install commands, and jump directly into host shell.
-- **SSH Config Export (Extras Tab)**: Export Linux host entries as OpenSSH config, PuTTY `.reg`, or CSV with global defaults and per-host overrides.
-- **Global UI Scale Controls**: Tune readability with presets (`Compact`, `Standard`, `Large`) and a fine-grained scale slider, applied live across popup/sidepanel/options.
-- **Theme Selection**: Manually toggle between **Dark**, **Light**, or **System** themes.
-- **Stability and Performance**: Automated node discovery with seamless failover and expired session detection.
-- **Secure**: Uses Proxmox API Tokens for authentication; all credentials stay local.
+- **Side Panel**: In Chrome, the toolbar click opens the Side Panel by default.
+- **Firefox-Sidebar**: In Firefox Desktop, the toolbar click opens the Firefox-Sidebar by default. The sidebar does not open at install. There is no toolbar popup.
+- **Floating Window**: One wide workspace beside the browser. Size and position stay remembered. The window is not kept always on top.
+- **Zeilenkonsole**: Each guest is a dense row with name, type, CPU, RAM, and disk. The Floating Window also shows ID, node, and IP. The Side Panel and the Firefox-Sidebar leave ID, node, and IP out of the row.
+- **Guest workbench**: Expanding a row shows status, uptime, disks, power actions, and snapshots.
+- **Backup jobs**: The active cluster lists backup jobs for viewing. A manual backup of the selected guest starts only after a confirmation that names the guest.
+- **Script Store**: A detail stage for Proxmox VE scripts. The list and the install command come from the GitHub tree of community-scripts/ProxmoxVE. Opening a script loads the matching community-scripts.org page for the detail.
+- **Assisted Install**: Copies the install command, opens the node shell, and pastes without Enter. The extension does not execute the script.
+- **Settings**: Cluster access, display, console tabs, toolbar click, script cache, default script node, Settings-Backup, SSH export, help, and about live on the Side Panel or Firefox-Sidebar, the Floating Window, and the options page. Firefox settings name the Firefox-Sidebar.
+- **Onboarding**: Shown while no cluster with URL and token is stored. Configure, token help, and Settings-Backup import are the three paths in.
+- **SSH export**: OpenSSH config, PuTTY `.reg`, or CSV for Linux guests with an address.
+- **Settings-Backup**: Password-encrypted export and import of the extension settings. This is not a Proxmox backup job. Chrome and Firefox do not share storage. Settings-Backup is the way to carry a setup between them.
+- **Local tokens**: API tokens stay in `chrome.storage.local`. They are not encrypted at rest by the extension. Requests go only to the configured Proxmox host.
+- **Third-party hosts**: The Script Store loads the list from GitHub and the opened detail page from community-scripts.org. The interface loads Outfit from Google Fonts.
 
 ## UI & Themes
 
 Primary screenshot:
 
-![Expanded Resource Combined](store/screenshot_02_resource_expanded_1280x800.png)
+![Zeilenkonsole](store/screenshot_01_zeilenkonsole_1280x800.png)
 
 Additional screenshots:
 
 <p>
-  <img src="store/screenshot_01_multi_cluster_1280x800.png" alt="Multi Cluster Combined" width="24%">
-  <img src="store/screenshot_03_onboarding_1280x800.png" alt="Onboarding Combined" width="24%">
-  <img src="store/screenshot_04_settings_cluster_1280x800.png" alt="Settings Cluster Combined" width="24%">
-  <img src="store/screenshot_05_settings_backup_1280x800.png" alt="Settings Backup Combined" width="24%">
-</p>
-<p>
-  <img src="store/screenshot_06_cluster_dashboard_1280x800.png" alt="Cluster Dashboard Combined" width="24%">
-  <img src="store/screenshot_07_session_banner_1280x800.png" alt="Session Banner Combined" width="24%">
-  <img src="store/screenshot_08_snapshots_1280x800.png" alt="Snapshots Combined" width="24%">
+  <img src="store/screenshot_02_guest_backup_jobs_1280x800.png" alt="Expanded guest with backup jobs" width="24%">
+  <img src="store/screenshot_03_script_store_1280x800.png" alt="Script Store detail stage" width="24%">
+  <img src="store/screenshot_04_onboarding_1280x800.png" alt="Onboarding" width="24%">
+  <img src="store/screenshot_05_floating_window_1280x800.png" alt="Floating Window" width="24%">
 </p>
 
 ## Installation
@@ -56,21 +50,24 @@ You can install PROXMUX Manager directly from the [Chrome Web Store](https://chr
 ### From Source (Developer Mode)
 
 1. Clone this repository.
-2. Open Chrome and go to chrome://extensions/.
-3. Enable **Developer mode**.
-4. Click **Load unpacked** and select the extension folder.
+2. Build the packages with `npm run build`.
+3. Chrome: open `chrome://extensions/`, enable **Developer mode**, and load `dist/chrome`.
+4. Firefox Desktop 140.0 or newer: open `about:debugging`, choose **This Firefox**, and load the temporary add-on from `dist/firefox/manifest.json`.
+
+The Firefox listing on addons.mozilla.org is prepared in `store/AMO_ONBOARDING.md`. Upload and review stay outside this step.
 
 ## Configuration
 
-1. Click the extension icon in the toolbar.
-2. Click the **Settings** (gear icon) in the top right to toggle inline advanced settings in the current view.
-3. Enter your **Proxmox Cluster Details**:
+1. Open PROXMUX Manager. If no cluster with URL and token is stored, onboarding appears.
+2. Click **Configure** and enter:
     - **Proxmox URL**: Your primary node URL (e.g., <https://px01.example.com:8006>).
     - **User & Realm**: e.g., root@pam.
     - **Token ID**: your API token name (e.g., automation).
     - **API Secret**: the token secret value.
-4. Click **Save Settings** and grant host permissions.
-5. **High Availability**: Once configured, the extension will automatically discover other cluster nodes and store them for failover.
+3. Click **Save Settings** and grant host permissions. The first save stores the cluster only after the connection succeeds.
+4. **Test Connection** only checks the host. It does not save.
+5. **High Availability**: Once configured, the extension discovers other cluster nodes and stores them for failover.
+6. A stored cluster with URL and token stays configured even if the host is currently unreachable.
 
 ### SSH Config Export
 
@@ -80,7 +77,9 @@ You can install PROXMUX Manager directly from the [Chrome Web Store](https://chr
 - Select an optional global **Default SSH key** from the dropdown.
 - Add one or more per-host overrides using the row editor (`Host alias` + optional `User` + optional `SSH key` from dropdown).
 - Define shared host defaults with OpenSSH directives (for example `Port 22`, `IdentityFile ~/.ssh/id_ed25519`, `ProxyJump bastion.example.com`).
-- Use **Download SSH Config** or **Copy SSH Config** to export all detected Linux hosts with IP addresses.
+- Choose OpenSSH, PuTTY `.reg`, or CSV.
+- SSH user, keys, extra fields, and export format save when you leave Settings and when you export. Invalid SSH fields keep Settings open.
+- Use **Download SSH Config** or **Copy SSH Config** to export Linux hosts with IP addresses.
 - If `IdentityFile` is already set in SSH host defaults, it stays the primary default and the selected default key is ignored.
 - Exported `Host` aliases use the visible machine names in lowercase; only collisions get a cluster suffix.
 - Add the output to your `~/.ssh/config`.
@@ -110,28 +109,42 @@ If PROXMUX only shows nodes but not VMs/LXCs, validate token rights first (`Sys.
 ## Requirements
 
 - Proxmox VE 6.x or newer.
+- Chrome, or Firefox Desktop 140.0 or newer. Firefox for Android is not supported.
 - API Token with appropriate permissions (VM.Console and Sys.Audit for node discovery).
+- Consoles need a browser sign-in to the Proxmox web UI of that cluster. The resource list works through the API token.
+- Firefox checks the session for the console host. A cookie hit alone does not open the console.
 
-## Community Scripts Integration
+## Script Store
 
-- Catalog source strategy: API/JSON first, website fallback.
-- Script descriptions are loaded from Community Scripts metadata/page content.
-- Install flow is safe assisted: copy command + open shell; no automatic remote execution.
+- The catalog and the install command come from the GitHub tree of community-scripts/ProxmoxVE.
+- TOOLS is its own type filter. The list is not capped at 180 entries.
+- Exactly one script can be selected. Opening a script selects it and shows the detail stage.
+- community-scripts.org is loaded only when a script is opened, and only a page that uniquely matches the tree file may fill the stage.
+- Start credentials stay hidden until revealed and never appear on the list row.
+- Assisted Install stays locked until a script is selected.
 - Integration details: [docs/community-scripts-integration.md](docs/community-scripts-integration.md).
+
+## Privacy
+
+See [PRIVACY.md](PRIVACY.md), [PRIVACY_DE.md](PRIVACY_DE.md), and [SECURITY.md](SECURITY.md). Tokens stay local. Settings-Backup files are encrypted with the password chosen at export. The developer does not receive cluster data.
 
 ## Release Asset Process
 
-- Screenshot assets are maintained in the release branch/PR as part of release preparation.
-- Regenerate with `node store/generate_screenshots_ci.js` when UI changes.
-- Commit updated combined assets:
-  - `store/screenshot_01_multi_cluster_1280x800.png`
-  - `store/screenshot_02_resource_expanded_1280x800.png`
-  - `store/screenshot_03_onboarding_1280x800.png`
-  - `store/screenshot_04_settings_cluster_1280x800.png`
-  - `store/screenshot_05_settings_backup_1280x800.png`
-  - `store/screenshot_06_cluster_dashboard_1280x800.png`
-  - `store/screenshot_07_session_banner_1280x800.png`
-  - `store/screenshot_08_snapshots_1280x800.png`
+- Screenshot assets are maintained as part of release preparation.
+- Regenerate the Chrome images with `node store/generate_screenshots_ci.js` when the UI changes.
+- Firefox images come from the real Firefox UI and are not copies of the Chrome images. At least one shows the Firefox-Sidebar. Regenerate them with `node store/generate_firefox_screenshots.js`.
+- Chrome assets:
+  - `store/screenshot_01_zeilenkonsole_1280x800.png`
+  - `store/screenshot_02_guest_backup_jobs_1280x800.png`
+  - `store/screenshot_03_script_store_1280x800.png`
+  - `store/screenshot_04_onboarding_1280x800.png`
+  - `store/screenshot_05_floating_window_1280x800.png`
+- Firefox assets:
+  - `store/firefox_screenshot_01_zeilenkonsole_1280x800.png`
+  - `store/firefox_screenshot_02_guest_backup_jobs_1280x800.png`
+  - `store/firefox_screenshot_03_script_store_1280x800.png`
+  - `store/firefox_screenshot_04_onboarding_1280x800.png`
+  - `store/firefox_screenshot_05_floating_window_1280x800.png`
 
 ## What's New in v1.3.1
 
@@ -150,13 +163,13 @@ If PROXMUX only shows nodes but not VMs/LXCs, validate token rights first (`Sys.
 - **Empty-State Hints**: Instead of an empty list, the popup now explains why: filter mismatch, an actually empty cluster, or a cluster you have not signed into yet — each with a tailored next step.
 - **Cluster Dashboard**: Optional summary tiles for cluster CPU, memory, storage, and node/guest health at the top of the resource list, with severity coloring.
 - **Group by Node**: Optional grouping with sticky node headers and per-node guest counts for large clusters.
-- **Snapshot Management**: List, create, delete, and roll back QEMU/LXC snapshots from the resource detail card with two-step destructive confirmations.
-- **Auto-Refresh**: Pick an interval (`Off`, `15s`, `30s`, `60s`, `2m`, `5m`) for the active tab; auto-refresh pauses while inline settings are open.
-- **Power Confirmations**: Two-step confirmation for `stop`, `shutdown`, `reboot`, `pause`, `resume`, and `suspend` on guests and nodes, with an opt-out toggle.
+- **Snapshot Management**: List, create, delete, and roll back QEMU/LXC snapshots from the expanded guest row with two-step destructive confirmations.
+- **Auto-Refresh**: Pick an interval (`Off`, `15s`, `30s`, `60s`, `2m`, `5m`) for the active tab; auto-refresh pauses while Settings are open.
+- **Power Confirmations**: Two-step confirmation for `stop`, `shutdown`, `reboot`, `pause`, `resume`, and `suspend` on guests and nodes, with an opt-out toggle. Skipping power confirmations does not skip the backup confirmation.
 - **Pause / Resume**: First-class pause/resume buttons for QEMU guests, fully localized.
-- **Recent Cluster Tasks**: Compact task panel below the dashboard showing the latest entries from `/cluster/tasks` with running/ok/failed states.
-- **TLS-Aware Connection Errors**: Self-signed-certificate failures now show a tailored hint and an `Open Proxmox URL` action so the certificate can be accepted in one click.
-- **Lazy + Throttled Detail Fetch**: Per-resource OS/IP/disk lookups run only on expand and cap concurrent requests at 4, keeping large clusters responsive.
+- **Cluster Tasks**: Compact task panel that stays visible without the dashboard and names the cluster.
+- **Connection Errors**: TLS and network failures show a targeted hint, including on a single-cluster tab.
+- **Lazy + Throttled Detail Fetch**: Per-resource OS/IP/disk lookups run only on expand and cap concurrent requests at 4. Search and filters keep those details.
 
 ## What's New in v1.2.2
 

@@ -4,6 +4,7 @@
   "scripts": {
     "test": "npx playwright test",
     "test:ui": "npx playwright test --ui",
+    "build": "node scripts/build-packages.js",
     "check:release": "node scripts/check-release-gates.mjs"
   },
   "devDependencies": {

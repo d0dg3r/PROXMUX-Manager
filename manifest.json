@@ -12,7 +12,8 @@
     "downloads",
     "downloads.open",
     "sidePanel",
-    "cookies"
+    "cookies",
+    "system.display"
   ],
   "host_permissions": [
     "https://*/*"

@@ -5,14 +5,51 @@ const http = require('http');
 
 const VIEWPORT = { width: 640, height: 800 };
 const SCENES = [
-  { id: 'cluster_multi', output: 'screenshot_01_multi_cluster_1280x800.png' },
-  { id: 'resource_expanded', output: 'screenshot_02_resource_expanded_1280x800.png' },
-  { id: 'onboarding_no_config', output: 'screenshot_03_onboarding_1280x800.png' },
-  { id: 'settings_cluster', output: 'screenshot_04_settings_cluster_1280x800.png' },
-  { id: 'settings_backup', output: 'screenshot_05_settings_backup_1280x800.png' },
-  { id: 'cluster_dashboard', output: 'screenshot_06_cluster_dashboard_1280x800.png' },
-  { id: 'session_banner', output: 'screenshot_07_session_banner_1280x800.png' },
-  { id: 'snapshots_drawer', output: 'screenshot_08_snapshots_1280x800.png' }
+  { id: 'zeilenkonsole', output: 'screenshot_01_zeilenkonsole_1280x800.png' },
+  { id: 'guest_backup_jobs', output: 'screenshot_02_guest_backup_jobs_1280x800.png' },
+  { id: 'script_store', output: 'screenshot_03_script_store_1280x800.png' },
+  { id: 'onboarding', output: 'screenshot_04_onboarding_1280x800.png' },
+  { id: 'floating_window', output: 'screenshot_05_floating_window_1280x800.png' }
+];
+
+const SCRIPT_STORE_SCRIPTS = [
+  {
+    slug: 'docker',
+    guideSlug: 'docker',
+    name: 'Docker',
+    description: 'Docker script.',
+    type: 'ct',
+    installUrl: 'https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/ct/docker.sh',
+    scriptPath: 'ct/docker.sh'
+  },
+  {
+    slug: 'nginx',
+    guideSlug: 'nginx',
+    name: 'Nginx',
+    description: 'Nginx script.',
+    type: 'ct',
+    installUrl: 'https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/ct/nginx.sh',
+    scriptPath: 'ct/nginx.sh'
+  },
+  {
+    slug: 'debian',
+    guideSlug: 'debian',
+    name: 'Debian',
+    description: 'Debian VM script.',
+    type: 'vm',
+    installUrl: 'https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/vm/debian.sh',
+    scriptPath: 'vm/debian.sh'
+  },
+  {
+    slug: 'post-install',
+    guideSlug: 'post-install',
+    name: 'Post Install',
+    description: 'Post install tool.',
+    type: 'addon',
+    toolsGroup: 'pve',
+    installUrl: 'https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/tools/pve/post-install.sh',
+    scriptPath: 'tools/pve/post-install.sh'
+  }
 ];
 
 function startStaticServer(rootDir) {
@@ -249,7 +286,7 @@ function buildProxmoxFixtures(clusters) {
 }
 
 function buildSeedStorage(sceneId, theme) {
-  if (sceneId === 'onboarding_no_config') {
+  if (sceneId === 'onboarding') {
     return {
       theme,
       displaySettings: { uptime: true, ip: true, os: true, vmid: true, tags: true },
@@ -268,25 +305,15 @@ function buildSeedStorage(sceneId, theme) {
     displaySettings: { uptime: true, ip: true, os: true, vmid: true, tags: true },
     consoleTabMode: 'duplicate',
     defaultActionClickMode: 'sidepanel',
-    scriptsPanelCollapsed: true,
-    showClusterDashboard: ['cluster_dashboard', 'session_banner', 'snapshots_drawer'].includes(sceneId),
-    activeClusterTabId: sceneId === 'snapshots_drawer' ? 'production' : '__all__',
+    scriptsPanelCollapsed: sceneId !== 'script_store',
+    activeClusterTabId: sceneId === 'zeilenkonsole' || sceneId === 'floating_window' ? '__all__' : 'production',
     clusters,
     activeClusterId: 'production',
     communityScriptsCatalogCacheV1: {
       source: 'fixture',
       updatedAt: Date.now(),
       schemaVersion: 2,
-      scripts: [
-        {
-          slug: 'docker',
-          name: 'Docker',
-          description: 'Docker script.',
-          type: 'ct',
-          installUrl: 'https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/ct/docker.sh',
-          scriptPath: 'ct/docker.sh'
-        }
-      ]
+      scripts: SCRIPT_STORE_SCRIPTS
     }
   };
 }
@@ -354,7 +381,14 @@ async function installHarness(page, sceneId, theme) {
 
       if (requestUrl.startsWith('https://api.github.com/repos/community-scripts/ProxmoxVE/git/trees/main')) {
         return new Response(
-          JSON.stringify({ tree: [{ path: 'ct/docker.sh', type: 'blob' }] }),
+          JSON.stringify({
+            tree: [
+              { path: 'ct/docker.sh', type: 'blob' },
+              { path: 'ct/nginx.sh', type: 'blob' },
+              { path: 'vm/debian.sh', type: 'blob' },
+              { path: 'tools/pve/post-install.sh', type: 'blob' }
+            ]
+          }),
           { status: 200, headers: { 'content-type': 'application/json' } }
         );
       }
@@ -364,10 +398,12 @@ async function installHarness(page, sceneId, theme) {
       }
 
       if (requestUrl.startsWith('https://community-scripts.org/scripts/')) {
-        return new Response('<h2>About</h2><p>Fixture guide.</p>', {
-          status: 200,
-          headers: { 'content-type': 'text/html' }
-        });
+        const slug = decodeURIComponent(requestUrl.split('/scripts/')[1] || '').split(/[?#]/)[0];
+        const pathHint = slug === 'debian' ? 'vm/debian.sh' : slug === 'post-install' ? 'tools/pve/post-install.sh' : `ct/${slug}.sh`;
+        return new Response(
+          `<html><body><h1>${slug}</h1><p>${pathHint}</p><p>${slug} detail from the matching script page.</p><span data-default-user>admin</span><span data-default-passwd>hidden-start-secret</span></body></html>`,
+          { status: 200, headers: { 'content-type': 'text/html' } }
+        );
       }
 
       if (requestUrl.includes('/api2/json/')) {
@@ -375,8 +411,24 @@ async function installHarness(page, sceneId, theme) {
         if (!parsed) return createJsonResponse({});
         const { fixture, endpoint } = parsed;
 
+        if (endpoint === '/version') {
+          return createJsonResponse({ version: '8.3.2' });
+        }
+
         if (endpoint === '/cluster/resources') {
           return createJsonResponse(fixture.resources || []);
+        }
+
+        if (endpoint === '/cluster/backup') {
+          return createJsonResponse([
+            { id: 'daily-web', schedule: 'daily', storage: 'backup-store', mode: 'snapshot', enabled: 1, vmid: '201', node: 'pve-prod-01' },
+            { id: 'weekly-all', schedule: 'weekly', storage: 'backup-store', mode: 'snapshot', enabled: 1, all: 1 },
+            { id: 'old-job', schedule: 'monthly', storage: 'other-store', mode: 'stop', enabled: 0, vmid: '202' }
+          ]);
+        }
+
+        if (endpoint === '/cluster/tasks') {
+          return createJsonResponse([]);
         }
 
         let match = endpoint.match(/^\/nodes\/([^/]+)\/status$/);
@@ -463,7 +515,19 @@ async function installHarness(page, sceneId, theme) {
     const chromeObject = {
       runtime,
       i18n: {
-        getMessage: (_key) => ''
+        getMessage: (key) => {
+          const english = {
+            scriptsStageEmpty: 'No script selected. Assisted Install stays locked.',
+            scriptsStageClose: 'Close',
+            scriptsStageLoading: 'Loading page...',
+            scriptsStageMissing: 'Details are missing. The tree entry stays, and the command comes from the tree.',
+            scriptsStageCredentials: 'Start credentials',
+            scriptsStageReveal: 'Reveal',
+            scriptsStageHide: 'Hide',
+            close: 'Close'
+          };
+          return english[key] || '';
+        }
       },
       storage: {
         local: {
@@ -548,70 +612,67 @@ async function applyBaseState(page) {
 }
 
 async function applySceneState(page, sceneId) {
-  if (sceneId === 'cluster_multi' || sceneId === 'cluster_dashboard' || sceneId === 'session_banner') {
-    await page.waitForSelector('.resource-item');
-    await page.waitForSelector('#cluster-tabs:not(.hidden)');
-    if (sceneId === 'cluster_dashboard') {
-      await page.waitForSelector('#cluster-dashboard:not(.hidden)');
-      await page.waitForSelector('#cluster-tasks-panel:not(.hidden)');
-    }
-    if (sceneId === 'session_banner') {
-      await page.waitForSelector('#session-banner:not(.hidden)');
-    }
-    return;
-  }
-
-  if (sceneId === 'resource_expanded' || sceneId === 'snapshots_drawer') {
-    const targetItemSelector = '[data-id="vm-production-201"]';
-    const targetMainSelector = `${targetItemSelector} .item-main`;
-    await page.waitForSelector(targetMainSelector, { state: 'visible' });
-    await page.waitForFunction((selector) => {
-      const list = document.getElementById('resource-list');
-      const items = Array.from((list || document).querySelectorAll('.resource-item'));
-      return items.length >= 3 && items.some((item) => item.matches(selector));
-    }, targetItemSelector);
-    await page.evaluate((selector) => {
-      const target = document.querySelector(selector);
-      target?.scrollIntoView({ block: 'center', inline: 'nearest' });
-    }, targetItemSelector);
-    await page.click(targetMainSelector);
-    await page.waitForSelector(`${targetItemSelector}.expanded`);
-    await page.waitForFunction((selector) => {
-      const item = document.querySelector(selector);
-      if (!item || !item.classList.contains('expanded')) return false;
-      const drawer = item.querySelector('.details-drawer');
-      if (!drawer) return false;
-      const styles = window.getComputedStyle(drawer);
-      const rect = drawer.getBoundingClientRect();
-      return styles.visibility !== 'hidden' && Number(styles.opacity) > 0.95 && rect.height > 24;
-    }, targetItemSelector);
-    await page.evaluate(() => {
-      const list = document.getElementById('main-view-content');
-      if (list) list.scrollTop = Math.max(list.scrollTop - 20, 0);
-      const scripts = document.querySelector('.scripts-panel');
-      scripts?.classList.add('hidden');
-    });
-    if (sceneId === 'snapshots_drawer') {
-      await page.waitForSelector(`${targetItemSelector} .snapshots-section:not(.hidden)`);
-    }
-    return;
-  }
-
-  if (sceneId === 'onboarding_no_config') {
+  if (sceneId === 'onboarding') {
     await page.waitForSelector('#no-auth:not(.hidden)');
     return;
   }
 
-  await page.waitForSelector('#display-settings-btn');
-  await page.click('#display-settings-btn');
-  await page.waitForSelector('body.settings-view-active');
-  await page.waitForSelector('#inline-settings-view:not(.hidden)');
+  await page.waitForSelector('.resource-item');
+  await page.waitForSelector('#cluster-tabs:not(.hidden)');
 
-  if (sceneId === 'settings_backup') {
-    await page.click('[data-inline-settings-subtab="backup"]');
-    await page.waitForSelector('[data-inline-settings-panel="backup"].active');
-  } else {
-    await page.waitForSelector('[data-inline-settings-panel="cluster"].active');
+  if (sceneId === 'zeilenkonsole' || sceneId === 'floating_window') {
+    await page.waitForSelector('.row-cpu-value');
+    return;
+  }
+
+  if (sceneId === 'guest_backup_jobs') {
+    const targetItemSelector = '[data-id="vm-production-201"]';
+    const targetMainSelector = `${targetItemSelector} .item-main`;
+    await page.waitForSelector(targetMainSelector, { state: 'visible' });
+    await page.evaluate(() => {
+      document.getElementById('session-banner')?.classList.add('hidden');
+      document.querySelector('.session-banner')?.classList.add('hidden');
+    });
+    await page.click(targetMainSelector);
+    await page.waitForSelector(`${targetItemSelector}.expanded`);
+    await page.waitForSelector('#backup-jobs-panel:not(.hidden)');
+    await page.waitForFunction(() => {
+      const list = document.getElementById('backup-jobs-list');
+      return Boolean(list && /daily-web|daily/.test(list.textContent || ''));
+    });
+    await page.evaluate(() => {
+      const main = document.getElementById('main-view-content');
+      const jobs = document.getElementById('backup-jobs-panel');
+      const guest = document.querySelector('[data-id="vm-production-201"]');
+      if (!main || !jobs || !guest) return;
+      jobs.scrollIntoView({ block: 'end', inline: 'nearest' });
+      const guestRect = guest.getBoundingClientRect();
+      const mainRect = main.getBoundingClientRect();
+      if (guestRect.bottom < mainRect.top + 40) {
+        main.scrollTop = Math.max(0, main.scrollTop - 80);
+      }
+    });
+    await page.waitForFunction(() => {
+      const jobs = document.getElementById('backup-jobs-panel');
+      const guest = document.querySelector('[data-id="vm-production-201"]');
+      if (!jobs || !guest) return false;
+      const jobRect = jobs.getBoundingClientRect();
+      const guestRect = guest.getBoundingClientRect();
+      return jobRect.top < window.innerHeight - 20 && guestRect.bottom > 80;
+    });
+    return;
+  }
+
+  if (sceneId === 'script_store') {
+    await page.waitForSelector('#scripts-body:not(.hidden)');
+    await page.waitForSelector('#script-docker');
+    await page.locator('#script-docker').locator('xpath=ancestor::label').click();
+    await page.waitForFunction(() => {
+      const stage = document.getElementById('scripts-stage');
+      const text = stage ? stage.textContent || '' : '';
+      return text.includes('ct/docker.sh') && !text.includes('hidden-start-secret');
+    });
+    await page.waitForSelector('#scripts-credentials-reveal');
   }
 }
 
@@ -631,7 +692,8 @@ async function renderThemeSceneBuffer(browser, popupPath, colorScheme, sceneId) 
     }
   });
   await installHarness(page, sceneId, colorScheme === 'dark' ? 'dark' : 'light');
-  await page.goto(popupPath);
+  const targetPath = sceneId === 'floating_window' ? `${popupPath}?view=floating` : popupPath;
+  await page.goto(targetPath);
   await page.waitForTimeout(250);
   await applyBaseState(page);
   await applySceneState(page, sceneId);
@@ -666,7 +728,12 @@ async function writeCombinedScreenshot(browser, storeDir, outputFile, darkBuffer
 }
 
 (async () => {
-  const browser = await playwright.chromium.launch();
+  const fsSync = require('fs');
+  const defaultChrome = playwright.chromium.executablePath();
+  const headlessShell = '/home/joe/.cache/ms-playwright/chromium_headless_shell-1208/chrome-headless-shell-linux64/chrome-headless-shell';
+  const browser = await playwright.chromium.launch(
+    fsSync.existsSync(defaultChrome) ? {} : { executablePath: headlessShell }
+  );
   const projectRoot = path.resolve(__dirname, '..');
   const server = await startStaticServer(projectRoot);
   const popupPath = `${server.baseUrl}/popup/popup.html`;
@@ -681,6 +748,11 @@ async function writeCombinedScreenshot(browser, storeDir, outputFile, darkBuffer
     }
 
     const staleFiles = [
+      'screenshot_01_multi_cluster_1280x800.png',
+      'screenshot_02_resource_expanded_1280x800.png',
+      'screenshot_03_onboarding_1280x800.png',
+      'screenshot_04_settings_cluster_1280x800.png',
+      'screenshot_05_settings_backup_1280x800.png',
       'screenshot_cluster_1280x800.png',
       'screenshot_connection_1280x800.png',
       'screenshot_settings_1280x800.png',

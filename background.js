@@ -2,7 +2,8 @@ import {
     attachFloatingWindowLifecycle,
     openClassicPopupPageAsTab,
     openOrFocusFloatingWindow,
-    resolveToolbarClickAction
+    resolveToolbarClickAction,
+    startFloatingWindowGeometryWatch
 } from './lib/window-launcher.js';
 
 const DEFAULT_CLICK_MODE_KEY = 'defaultActionClickMode';
@@ -59,6 +60,19 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     cachedClickMode = nextValue === 'floating' ? 'floating' : DEFAULT_CLICK_MODE;
 });
 
+startFloatingWindowGeometryWatch();
+
 chrome.action.onClicked.addListener((tab) => {
+    if (cachedClickMode === 'floating') {
+        openOrFocusFloatingWindow().catch(() => {});
+        return;
+    }
+
+    // Firefox-Sidebar öffnet nur aus der Nutzeraktion und ohne Fenster-Id.
+    if (chrome.sidebarAction?.open) {
+        chrome.sidebarAction.open().catch(() => {});
+        return;
+    }
+
     handleToolbarClick(tab).catch(() => {});
 });

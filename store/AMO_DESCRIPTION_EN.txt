@@ -1,0 +1,14 @@
+PROXMUX Manager operates Proxmox VE clusters in Firefox Desktop. The Firefox-Sidebar is the default surface. The Floating Window stays available as a wide workspace beside the browser.
+
+The Zeilenkonsole shows each guest as a dense row with name, type, CPU, RAM, and disk. The Floating Window also shows ID, node, and IP. Expanding a row shows status, uptime, disks, power actions, and snapshots. Backup jobs of the active cluster are listed for viewing. A manual backup of the selected guest starts only after a confirmation that names the guest.
+
+The Script Store is a detail stage. The list and the install command come from the GitHub tree of community-scripts/ProxmoxVE. Opening a script loads the matching community-scripts.org page for the detail. Assisted Install copies the command, opens the node shell, and pastes without Enter. The script is not executed by the extension.
+
+Settings, onboarding, SSH export, and Settings-Backup live on the Firefox-Sidebar, the Floating Window, and the options page. Onboarding appears until a cluster with URL and token is stored. SSH export writes OpenSSH, PuTTY .reg, or CSV. Settings-Backup exports and imports the extension settings.
+
+Firefox Desktop 140.0 or newer is required. Android is not supported. Chrome and Firefox do not share storage. Settings-Backup is the way to carry a Chrome setup into Firefox, and the same file can return to Chrome.
+
+Tokens and settings stay in local browser storage and are sent only to the configured Proxmox host. The Script Store loads the list from GitHub and the opened detail page from community-scripts.org. The interface loads the Outfit font from Google Fonts. The developer does not receive cluster data.
+
+Short description:
+Proxmox VE clusters in Firefox: Firefox-Sidebar, Floating Window, and Script Store.
