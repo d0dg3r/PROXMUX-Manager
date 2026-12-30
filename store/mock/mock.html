@@ -678,6 +678,14 @@
             scriptsStage.innerHTML = '<p>No script selected. Assisted Install stays locked.</p>';
         };
 
+        const escapeMockHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[character]);
+
         const renderMockStage = () => {
             const row = scriptsRows.find((entry) => entry.dataset.scriptSlug === selectedScriptSlug);
             const guide = row ? mockGuides[row.dataset.scriptSlug] : null;
@@ -688,16 +696,17 @@
             scriptsRows.forEach((entry) => entry.setAttribute('aria-current', entry === row ? 'true' : 'false'));
             scriptsInstallBtn.disabled = false;
             const method = guide.methods?.[0] || {};
+            const category = guide.details?.category ? ` · ${escapeMockHtml(guide.details.category)}` : '';
             scriptsStage.innerHTML = `
                 <div class="scripts-stage-head">
-                    <strong>${guide.title}</strong>
+                    <strong>${escapeMockHtml(guide.title)}</strong>
                     <button type="button" id="scripts-stage-close" class="scripts-btn ghost">Close</button>
                 </div>
-                <p>${row.dataset.scriptFile} · ${row.querySelector('.script-type-badge')?.textContent || ''}${guide.details?.category ? ` · ${guide.details.category}` : ''}</p>
-                <p>${guide.about}</p>
-                <p>OS ${method.os || ''} · CPU ${method.cpu || ''} · RAM ${method.ram || ''} · Disk ${method.hdd || ''}</p>
+                <p>${escapeMockHtml(row.dataset.scriptFile)} · ${escapeMockHtml(row.querySelector('.script-type-badge')?.textContent || '')}${category}</p>
+                <p>${escapeMockHtml(guide.about)}</p>
+                <p>OS ${escapeMockHtml(method.os || '')} · CPU ${escapeMockHtml(method.cpu || '')} · RAM ${escapeMockHtml(method.ram || '')} · Disk ${escapeMockHtml(method.hdd || '')}</p>
                 <p>Start credentials admin / <strong id="scripts-credentials-value">${credentialsRevealed ? 'mock-secret' : '••••••••'}</strong> <button type="button" id="scripts-credentials-reveal" class="scripts-btn ghost">${credentialsRevealed ? 'Hide' : 'Reveal'}</button></p>
-                <p>${guide.install}</p>
+                <p>${escapeMockHtml(guide.install)}</p>
             `;
             scriptsStage.querySelector('#scripts-stage-close')?.addEventListener('click', clearMockSelection);
             scriptsStage.querySelector('#scripts-credentials-reveal')?.addEventListener('click', () => {

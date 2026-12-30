@@ -211,6 +211,34 @@ test('parses opened script page fields and hides nothing the page supplies', asy
   expect(page.credentials).toEqual({ user: 'admin@admin.com', password: 'page-secret' });
 });
 
+test('about ignores script text even when the closing tag has trailing space', async () => {
+  const html = `
+    <html><body>
+      <h1>Docker</h1>
+      <h2>About</h2>
+      <p>Docker runs containers on the host.</p>
+      <script>page-secret</script >
+      <dt>Category</dt><dd>Containers</dd>
+    </body></html>
+  `;
+  const page = __testParseScriptStorePage(html, 'docker');
+  expect(page.about).toBe('Docker runs containers on the host.');
+  expect(page.about).not.toContain('page-secret');
+});
+
+test('website keeps a foreign https host and drops the community-scripts host', async () => {
+  const foreign = __testParseScriptStorePage(
+    '<html><body><h1>Docker</h1><script>{"website":"https://docs.example/guide?from=community-scripts.org"}</script></body></html>',
+    'docker'
+  );
+  const own = __testParseScriptStorePage(
+    '<html><body><h1>Docker</h1><script>{"website":"https://community-scripts.org/scripts/docker"}</script></body></html>',
+    'docker'
+  );
+  expect(foreign.website).toBe('https://docs.example/guide?from=community-scripts.org');
+  expect(own.website).toBe('');
+});
+
 test('about stops before visible start credentials when the page has no later heading', async () => {
   const html = `
     <html><body>
