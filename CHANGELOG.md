@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-30
+
+### Added
+- Firefox Desktop from 140.0 runs the same product, with the Firefox-Sidebar as the default surface and its own install package.
+- The Script Store is a detail stage: a narrow rail of filename and type, and an opened script shows the matching page, screenshots, and start credentials that stay hidden until Reveal.
+- Assisted Install copies the install command, opens the node shell, and pastes without Enter. The extension does not execute the script.
+- Settings, Onboarding, SSH export, and Settings-Backup share one surface on the side panel or Firefox-Sidebar, the Floating Window, and the options page.
+- Existing clusters, tokens, and settings migrate forward. Chrome and Firefox do not share storage; Settings-Backup carries a setup between them.
+
+### Changed
+- Guest rows show name, type, CPU, RAM, and disk. The Floating Window also shows ID, node, and IP.
+- The catalog list and the install command come from the GitHub tree of community-scripts/ProxmoxVE. The community-scripts.org page fills the stage only when it matches that tree file.
+- Store screenshots show the detail stage for Chrome and for the real Firefox UI.
+
+### Fixed
+- About text on an opened script page stops before category, badges, and visible start credentials, even when no later heading follows.
+- A page that names a different tree file with the same filename does not fill the stage.
+
 ## [1.3.1] - 2026-09-18
 
 ### Fixed
