@@ -24,7 +24,7 @@ This document outlines the planned features, improvements, and technical debt fo
 ### Future Ideas
 - [ ] **Virtual Scrolling**: Render very large resource lists (100+ guests) with windowing for further perf gains.
 - [ ] **`popup.js` Modularization**: Extract render, filters, power actions, and inline settings into separate modules to reduce file size and ease testing.
-- [ ] **Backup Schedules**: View configured backup jobs and run a manual backup from the UI.
+- [x] **Backup Jobs**: View configured backup jobs and start a confirmed manual backup of the selected guest.
 - [ ] **Bulk Power Actions**: Multi-select mode for batch start/stop/shutdown across selected guests.
 - [ ] **Notifications**: Optional `chrome.notifications` for finished tasks or cluster offline events.
 - [ ] **Snapshot Schedules**: Automatic snapshot policies (out of scope for v1.3.0).

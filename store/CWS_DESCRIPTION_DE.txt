@@ -1,17 +1,12 @@
-PROXMUX Manager ist die professionelle Chrome-Erweiterung fuer Proxmox VE Administratoren. Greifen Sie direkt im Browser auf Ihren Virtualisierungs-Cluster zu, ueberwachen Sie Nodes, VMs und Container, und starten Sie Konsolen mit wenigen Klicks.
+PROXMUX Manager bedient Proxmox-VE-Cluster im Browser. Das Side Panel ist die Standardfläche. Das Floating Window bleibt das breite Arbeitsfenster neben dem Browser.
 
-Hauptfunktionen:
-- Interaktive Tags fuer schnelle, kategorische Filterung im gesamten Cluster
-- Uptime-Anzeige in gut lesbarer Form (z. B. 2d 5h)
-- Ueberblick ueber Status, OS-Typen und IP-Adressen von VM/LXC
-- Flexible Startmodi: Side Panel (Standard) oder persistentes Floating Window
-- Inline Advanced Settings direkt in der aktiven Erweiterungsansicht
-- Intelligente Konsolen: noVNC, SPICE (remote-viewer) und Node Shell
-- Modernes Design mit Dark, Light oder System-Theme
-- Hochverfuegbarkeit durch automatische Node-Erkennung und Failover
-- Sichere lokale Speicherung der API-Token (keine Uebertragung an Dritte)
+Die Zeilenkonsole zeigt jeden Gast als dichte Zeile mit Name, Typ, CPU, RAM und Disk. Das Floating Window zeigt zusätzlich ID, Node und IP. Die aufgeklappte Zeile zeigt Status, Uptime, Disks, Power-Aktionen und Snapshots. Die Backup-Jobs des aktiven Clusters stehen zum Ansehen bereit. Ein manueller Backup des gewählten Gasts startet erst nach einer Rückfrage mit dem Gastnamen.
 
-Perfekt fuer DevOps-Teams und Home-Server-Enthusiasten, die Proxmox-Infrastruktur schnell, professionell und sicher im Browser verwalten wollen.
+Der Script Store ist die Detailbühne. Liste und Installationsbefehl kommen aus dem GitHub-Baum von community-scripts/ProxmoxVE. Das Öffnen eines Scripts lädt die passende Seite auf community-scripts.org für das Detail. Assisted Install kopiert den Befehl, öffnet die Node-Shell und fügt ohne Enter ein. Die Extension führt das Script nicht aus.
+
+Settings, Onboarding, SSH-Export und Settings-Backup liegen auf denselben Flächen. Das Onboarding erscheint, solange kein Cluster mit URL und Token gespeichert ist. Der SSH-Export schreibt OpenSSH, PuTTY .reg oder CSV. Settings-Backup exportiert und importiert die Einstellungen der Extension.
+
+Tokens und Settings bleiben im lokalen Browser-Speicher und gehen nur an den konfigurierten Proxmox-Host. Der Script Store lädt die Liste von GitHub und die geöffnete Detailseite von community-scripts.org. Die Oberfläche lädt die Schrift Outfit von Google Fonts.
 
 Kurzbeschreibung:
-Proxmox VE Cluster im Browser verwalten: Monitoring, Konsolenzugriff, Failover sowie Side Panel oder Floating Window.
+Proxmox-VE-Cluster im Browser: Side Panel, Floating Window und Script Store.

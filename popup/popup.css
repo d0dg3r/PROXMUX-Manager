@@ -1415,11 +1415,6 @@ input.has-clear-control {
     grid-template-columns: 1fr;
 }
 
-body.settings-view-active [data-inline-settings-panel="backup"].active ~ .inline-settings-actions,
-body.settings-view-active [data-inline-settings-panel="help"].active ~ .inline-settings-actions,
-body.settings-view-active [data-inline-settings-panel="about"].active ~ .inline-settings-actions {
-    display: none;
-}
 
 .inline-action-btn {
     margin: 0;
@@ -1926,12 +1921,44 @@ body.settings-view-active [data-inline-settings-panel="about"].active ~ .inline-
     padding-right: 30px;
 }
 
+.scripts-store {
+    display: grid;
+    grid-template-columns: minmax(140px, 38%) 1fr;
+    gap: 8px;
+    align-items: stretch;
+}
+
 .scripts-list {
-    max-height: 140px;
+    max-height: 220px;
     overflow-y: auto;
     border: 1px solid var(--border);
     border-radius: 10px;
     background-color: var(--tag-bg);
+}
+
+.scripts-stage {
+    min-height: 120px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    background-color: var(--card-bg);
+    font-size: 0.82rem;
+}
+
+.scripts-stage-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: center;
+}
+
+.scripts-stage-command {
+    display: block;
+    margin-top: 8px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    font-family: ui-monospace, monospace;
+    font-size: 0.72rem;
 }
 
 .script-row {
@@ -2232,6 +2259,29 @@ main {
     gap: 12px;
     cursor: pointer;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.row-meters {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.row-meter-label {
+    color: var(--text-secondary);
+}
+
+/* Side Panel lässt ID, Node und IP weg; das Floating Window zeigt sie. */
+body:not(.view-floating) .subtitle-vmid,
+body:not(.view-floating) .row-node-name,
+body:not(.view-floating) .subtitle-node:not(:has(.cluster-resource-badge)),
+body:not(.view-floating) .tag.ip {
+    display: none !important;
 }
 
 .resource-item:hover .item-main {
@@ -3499,6 +3549,71 @@ body.light-theme .power-btn.confirm-pending {
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--text-primary);
+}
+
+.cluster-tasks-cluster {
+    margin-right: auto;
+    margin-left: 8px;
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+}
+
+.backup-jobs-panel {
+    margin: 0 12px 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card-bg);
+}
+
+.backup-jobs-panel.hidden,
+.backup-confirm.hidden,
+.backup-guest-actions.hidden {
+    display: none;
+}
+
+.backup-jobs-title {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.backup-jobs-list,
+.backup-job-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.backup-job-row {
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: var(--tag-bg);
+    font-size: 0.76rem;
+}
+
+.backup-job-row.is-disabled {
+    opacity: 0.7;
+}
+
+.backup-guest-btn {
+    margin-top: 8px;
+    font-size: 0.76rem;
+}
+
+.backup-confirm {
+    margin: 0 12px 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card-bg);
+}
+
+.backup-confirm-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
 }
 
 .cluster-tasks-refresh {

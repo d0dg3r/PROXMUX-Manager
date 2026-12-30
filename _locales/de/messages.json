@@ -3,7 +3,7 @@
         "message": "PROXMUX Manager"
     },
     "extDescription": {
-        "message": "Verwalte deinen Proxmox VE Cluster. Ressourcen überwachen, Konsolen (noVNC, SPICE) öffnen und Nodes mit Failover verwalten."
+        "message": "Proxmox-VE-Cluster im Browser: Side Panel, Floating Window und Script Store."
     },
     "manager": {
         "message": "Manager"
@@ -180,7 +180,7 @@
         }
     },
     "dismiss": {
-        "message": "Schließen"
+        "message": "Schliessen"
     },
     "emptyListNoMatchesTitle": {
         "message": "Keine Ressourcen passen zu deiner Suche"
@@ -207,7 +207,7 @@
         "message": "Einige Cluster konnten nicht aktualisiert werden:"
     },
     "close": {
-        "message": "Schließen"
+        "message": "Schliessen"
     },
     "sendingAction": {
         "message": "Aktion wird gesendet..."
@@ -308,11 +308,14 @@
     "scriptsTypeTurnkey": {
         "message": "TURNKEY"
     },
+    "scriptsTypeTools": {
+        "message": "TOOLS"
+    },
     "scriptsGuideOpen": {
         "message": "Anleitung"
     },
     "scriptsGuideClose": {
-        "message": "Schließen"
+        "message": "Schliessen"
     },
     "scriptsGuideLoading": {
         "message": "Anleitung wird geladen..."
@@ -348,7 +351,13 @@
         "message": "Standard-Shell-Node (optional)"
     },
     "scriptsSettingsHelp": {
-        "message": "GitHub-Katalog wird bevorzugt. Bei GitHub-Ausfall werden automatisch gecachte Skripte genutzt."
+        "message": "Der GitHub-Baum liefert Liste und Installationsbefehl. Die Seite auf community-scripts.org ergänzt nur das geöffnete Detail."
+    },
+    "helpScriptStoreTitle": {
+        "message": "Script Store"
+    },
+    "helpScriptStoreText": {
+        "message": "Der GitHub-Baum liefert Liste und Installationsbefehl. Die Seite auf community-scripts.org ergänzt nur das geöffnete Detail."
     },
     "tabManagement": {
         "message": "Tab-Verwaltung"
@@ -380,11 +389,26 @@
     "clickModeSidepanel": {
         "message": "Sidepanel öffnen"
     },
+    "clickModeFirefoxSidebar": {
+        "message": "Firefox-Sidebar öffnen"
+    },
+    "openFirefoxSidebar": {
+        "message": "Firefox-Sidebar öffnen"
+    },
+    "spiceOpenBtn": {
+        "message": "Öffnen"
+    },
+    "spiceOpenFailed": {
+        "message": "Öffne die gespeicherte SPICE-Datei selbst."
+    },
     "clickModeFloating": {
         "message": "Floating-Fenster öffnen"
     },
     "defaultActionClickModeHelp": {
         "message": "Wähle, ob beim Klick auf das Extension-Icon Sidepanel oder Floating-Fenster geöffnet wird."
+    },
+    "defaultActionClickModeHelpFirefox": {
+        "message": "Wähle, ob beim Klick auf das Extension-Icon die Firefox-Sidebar oder das Floating Window geöffnet wird."
     },
     "openFloatingWindowNow": {
         "message": "Floating-Fenster jetzt öffnen"
@@ -546,7 +570,7 @@
         "message": "SSH-Config kopieren"
     },
     "expandDetailsDefault": {
-        "message": "Details standardmäßig ausklappen"
+        "message": "Details standardmässig ausklappen"
     },
     "machineDetailsLabel": {
         "message": "Maschinen-Details"
@@ -766,5 +790,68 @@
     },
     "connectionFailedKindHttpsOnly": {
         "message": "Die Proxmox-URL muss HTTPS verwenden."
+    },
+    "backupJobsTitle": {
+        "message": "Backup-Jobs"
+    },
+    "backupJobsEmpty": {
+        "message": "Keine Backup-Jobs."
+    },
+    "backupJobsLoadFailed": {
+        "message": "Backup-Jobs konnten nicht geladen werden."
+    },
+    "backupJobEnabled": {
+        "message": "aktiv"
+    },
+    "backupJobDisabled": {
+        "message": "inaktiv"
+    },
+    "backupGuestBtn": {
+        "message": "Gast sichern"
+    },
+    "backupConfirmText": {
+        "message": "Backup von $GUEST$ starten?"
+    },
+    "backupConfirmJobLabel": {
+        "message": "Backup-Job"
+    },
+    "backupConfirmStorageLabel": {
+        "message": "Backup-Storage"
+    },
+    "backupConfirmCancel": {
+        "message": "Abbrechen"
+    },
+    "backupConfirmStart": {
+        "message": "Backup starten"
+    },
+    "backupConfirmNoStorage": {
+        "message": "Vor dem Start einen Backup-Storage wählen."
+    },
+    "backupStarted": {
+        "message": "Backup gestartet."
+    },
+    "backupStartFailed": {
+        "message": "Backup fehlgeschlagen:"
+    },
+    "scriptsStageEmpty": {
+        "message": "Kein Script gewählt. Assisted Install ist gesperrt."
+    },
+    "scriptsStageClose": {
+        "message": "Schliessen"
+    },
+    "scriptsStageLoading": {
+        "message": "Seite wird geladen..."
+    },
+    "scriptsStageMissing": {
+        "message": "Angaben fehlen. Der Baumeintrag bleibt, der Befehl kommt aus dem Baum."
+    },
+    "scriptsStageCredentials": {
+        "message": "Startzugang"
+    },
+    "scriptsStageReveal": {
+        "message": "Aufdecken"
+    },
+    "scriptsStageHide": {
+        "message": "Verdecken"
     }
 }

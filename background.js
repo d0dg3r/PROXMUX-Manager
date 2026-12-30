@@ -1,4 +1,4 @@
-import { openOrFocusFloatingWindow } from './lib/window-launcher.js';
+import { openOrFocusFloatingWindow, startFloatingWindowGeometryWatch } from './lib/window-launcher.js';
 
 const DEFAULT_CLICK_MODE_KEY = 'defaultActionClickMode';
 const DEFAULT_CLICK_MODE = 'sidepanel';
@@ -26,11 +26,19 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     cachedClickMode = nextValue === 'floating' ? 'floating' : DEFAULT_CLICK_MODE;
 });
 
+startFloatingWindowGeometryWatch();
+
 chrome.action.onClicked.addListener((tab) => {
     const clickMode = cachedClickMode;
 
     if (clickMode === 'floating') {
         openOrFocusFloatingWindow().catch(() => {});
+        return;
+    }
+
+    // Firefox-Sidebar öffnet nur aus der Nutzeraktion und ohne Fenster-Id.
+    if (chrome.sidebarAction?.open) {
+        chrome.sidebarAction.open().catch(() => {});
         return;
     }
 
